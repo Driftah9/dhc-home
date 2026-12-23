@@ -92,7 +92,8 @@ Run the base PB with:
 [*][b]ATTACK[/b] - launch all drones. [b]ATTACK Drone-03[/b] or [b]ATTACK Dock_2[/b] for one.
 [*][b]RECALL[/b] - bring all home. Same targeting.
 [/list]
-For an automatic attack script: Action Relay [b]channel 35[/b] -> base PB run [b]ATTACK[/b], [b]channel 36[/b] -> [b]RECALL[/b]. Orders are repeated to each drone until it confirms (up to 2 minutes).
+With [b]DHC Combat Deployment[/b] (base script that watches an AI Defensive / Offensive block): Action Relay [b]channel 35[/b] -> base PB run [b]ATTACK[/b], [b]channel 36[/b] -> [b]RECALL[/b]. On a single drone the same orders are [b]LAUNCH[/b] / [b]HOME[/b]. Orders are repeated to each drone until it confirms (up to 2 minutes). A drone gets RECALL even while fighting.
+Keep [b]DHC Leash[/b] shorter than the base antenna's range: out of antenna range a drone can't hear RECALL, and the leash needs the base beacon to work.
 
 [h2]6. Status screens[/h2]
 [b]The base PB screen[/b] shows the base name, key on/off, how it measures its motion (static grid / ship controller), where its "up" comes from, one line per dock, a roster summary, warnings and the last action:
