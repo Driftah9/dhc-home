@@ -35,7 +35,11 @@
    ```
    That's all a drone needs: it finds the base, gets a name and its own dock. Turn its AI on at launch with `DHC LaunchAI=true`, or put it in the base's drone defaults (see below).
 4. **Mark up once**: add `DHC PadClass=Up` to **one standard connector** facing up (ships: just keep the Remote Control upright). **Landing pads:** dock a ship on one by hand once, because the game doesn't tell scripts which side of a pad connects.
-5. **Fly**: run the base PB with `ATTACK` to launch and `RECALL` to bring everyone home. Wire Action Relay channel 35 / 36 to these if you use an auto-attack script.
+5. **Fly**: on the **base PB** run `ATTACK` to launch every drone and `RECALL` to bring them all home (add a drone or dock name to target one, e.g. `ATTACK Drone-03`). On a **single drone's PB** the same orders are `LAUNCH` (take flight) and `HOME` (return to base and dock).
+
+### Combat deployment (Action Relay 35 / 36)
+
+DHC Home works with a combat deployment script that drives the drones' AI Offensive / AI Defensive blocks. That script signals over Action Relay: **channel 35 = launch**, **channel 36 = home**. Wire 35 to run `ATTACK` and 36 to run `RECALL` on the base PB (or `LAUNCH` / `HOME` on a drone PB). Orders are repeated to each drone until it confirms.
 
 Check the PB screens: drones show **PREFLIGHT: READY**, the base shows each dock and its facing.
 
