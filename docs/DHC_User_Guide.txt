@@ -1,0 +1,433 @@
+=====================================================================
+DHC HOME - USER GUIDE  (Steam BBCode)
+Paste each PART as its own guide section or discussion post.
+Each part is under Steam's post size limit.
+=====================================================================
+
+
+========================= PART 1 =========================
+[h1]DHC Home - User Guide[/h1]
+[i]Version 3.16[/i]
+
+[h2]1. How it works[/h2]
+DHC Home is [b]one script[/b]. What it does depends on its Custom Data:
+[list]
+[*][b]Homebase[/b] - a ship, carrier or station that drones return to. It broadcasts where it is and where its docks are, keeps the drone roster, and gives orders.
+[*][b]Drone[/b] - a ship that launches from a dock, hands over to the AI to fight, and flies itself home and docks.
+[/list]
+The same script goes on both. A PB can even be both at once (a carrier that is also a drone of a bigger mothership).
+
+[h2]2. The life of a drone[/h2]
+[olist]
+[*][b]Docked[/b] - AI blocks off, batteries charging.
+[*][b]Launch[/b] (ATTACK) - unlocks, backs straight out along the dock axis matching the carrier's motion, then sets up and switches on the AI blocks.
+[*][b]Fight[/b] - the AI Flight + AI Offensive blocks fly and shoot. DHC Home only watches (battery, damage, leash).
+[*][b]Home[/b] (RECALL) - AI off, the drone flies nose-first to its homebase, moves out in front of its pad, lines up on the pad's axis, comes straight in and locks.
+[/olist]
+
+[h2]3. Terms[/h2]
+[list]
+[*][b]PB[/b] - Programmable Block.
+[*][b]Dock / pad[/b] - a connector on the homebase with [b]DHC Connect=[/b] in its Custom Data.
+[*][b]Facing[/b] - which side of a connector block is the side ships lock onto. Vanilla connectors: their front. Modded / landing-pad connectors: often their top - DHC Home learns it.
+[*][b]Up[/b] - the base's idea of up, used to sort pads into floor (Up), ceiling (Down) and wall (Side) pads.
+[*][b]Staging point[/b] - the spot in front of a pad (50 m by default) where a drone lines up before going in.
+[*][b]Auto drone[/b] - a drone with [b]DHC Connect=auto[/b]: the homebase names it and gives it a pad.
+[*][b]Reserve[/b] - an auto drone with no free pad. It still fights; it takes the first pad that frees up.
+[*][b]Roster[/b] - the homebase's list of its drones and their state.
+[/list]
+
+[h2]4. What happens on its own[/h2]
+[list]
+[*]Custom Data is re-read every 5 seconds - no recompile needed after edits.
+[*]Auto drones rename their grid and blocks ("Drone-03 - Battery") so the terminal stays readable.
+[*]Drones check their own blocks all the time (preflight) and report problems to the base.
+[*]The base remembers each pad's facing [b]on the connector itself[/b], so replacing or recompiling the base PB loses nothing.
+[/list]
+
+
+========================= PART 2 =========================
+[h1]Setting up a homebase[/h1]
+
+[h2]1. The PB[/h2]
+Load the script into a Programmable Block on the base or carrier. Custom Data:
+[code]DHC Homebase=MyBase[/code]
+The name is what drones look for. The base needs an [b]antenna[/b] with broadcasting on and enough range.
+
+[h2]2. Docks[/h2]
+[b]Simple dock connector[/b] - the base names it itself (Dock-01, Dock-02 ...):
+[code]DHC Connect=All[/code]
+
+[b]Fully customised dock connector:[/b]
+[code]DHC Connect=Dock_1
+DHC Approach=50
+DHC Group=Alpha
+DHC Face=Up
+DHC PadClass=Up[/code]
+Every option is explained in Part 5. Normally you never write DHC Face / DHC PadClass yourself - the script learns and writes them. [b]DHC Connect=Charging[/b] reserves a connector so it is never given to a drone as its home.
+
+[h2]3. Which way the pads face[/h2]
+Drones always come in from the open side of a pad. The base needs to know which side that is:
+[list]
+[*][b]Vanilla connectors[/b] - known automatically.
+[*][b]Landing pads / multi-block connectors[/b] - the game does [b]not[/b] tell scripts which side of these connects. [b]Dock a ship on one of them by hand, once.[/b] That docking teaches every pad of the same block type, whether it is on the floor, the ceiling or a wall. Stored as [b]DHC FaceDocked=[/b] on each connector. Until then those pads are not used.
+[*]You can also set it yourself: [b]DHC Face=Up[/b] (the block's own side, not the world's).
+[/list]
+The base PB screen shows each dock's class: [b]Up[/b] floor pad, [b]Down[/b] ceiling pad, [b]Side[/b] wall pad. A [b]?[/b] means the pad isn't confirmed yet - drones are [b]never sent to an unconfirmed pad[/b]. The Diag LCD view shows the full detail.
+
+[h2]4. Which way is up[/h2]
+Pads are sorted into [b]Up[/b] (floor), [b]Down[/b] (ceiling) and [b]Side[/b] (wall) pads, so drones get pads that fit their connector. Tell DHC Home once - pick ONE:
+[olist]
+[*][b]Standard connector marker (recommended for stations):[/b] put [b]DHC PadClass=Up[/b] in the Custom Data of [b]one standard (vanilla) connector that faces up[/b]. It doesn't have to be a dock - a spare connector on the floor is fine. The game reports exactly which way a standard connector faces, so up is certain.
+[*][b]Ships and carriers:[/b] nothing to do - the Remote Control's (or cockpit's) top is used as up. Keep it upright.
+[*][b]DHC BaseUp=Up[/b] on the base PB - which axis of the PB points up.
+[/olist]
+Then DHC Home stamps every confirmed connector with [b]DHC PadClass=Up/Down/Side[/b]. This lives on the connectors: gravity generators, recompiles or a new base PB change nothing.
+
+[b]Why not a landing pad as the marker?[/b] No block in Space Engineers has a fixed up - any block can be placed upside down - and for landing pads the game doesn't expose which side connects. A marker on a pad can't be read until something has docked on it. So: standard connector for up, one hand docking for each pad type.
+
+[h2]5. Orders[/h2]
+Run the base PB with:
+[list]
+[*][b]ATTACK[/b] - launch all drones. [b]ATTACK Drone-03[/b] or [b]ATTACK Dock_2[/b] for one.
+[*][b]RECALL[/b] - bring all home. Same targeting.
+[/list]
+For an automatic attack script: Action Relay [b]channel 35[/b] -> base PB run [b]ATTACK[/b], [b]channel 36[/b] -> [b]RECALL[/b]. Orders are repeated to each drone until it confirms (up to 2 minutes).
+
+[h2]6. Status screens[/h2]
+[b]The base PB screen[/b] shows the base name, key on/off, how it measures its motion (static grid / ship controller), where its "up" comes from, one line per dock, a roster summary, warnings and the last action:
+[code]Dock-01  | Connected   | Up    | Pad       | 50 m | Drone-01
+Dock-02  | Unconnected | Up    | Pad       | 50 m | group Alpha | Drone-02
+Bay-03   | Unconnected | Down? | Pad       | 15 m
+Bay-04   | Unconnected | ?     | Pad       | 50 m
+Dock-05  | Unconnected | Side  | Connector | 50 m[/code]
+Up floor / Down ceiling / Side wall pad, ? = guessed or unknown, Pad = multi-block landing pad, Connector = vanilla connector. Docks are listed in number order.
+
+If a pad's facing was copied from another pad of the same type but its docking side sits against your own hull, the screen warns: [i]Dock_X docking side Down is against the hull - mounted flipped? Set DHC Face=Up on it[/i]. Do what it says on that pad.
+
+[b]LCD views[/b] - any LCD or cockpit on the base, Custom Data:
+[code]DHC Display=Roster[/code]
+[list]
+[*][b]Roster[/b] - the whole fleet: name, dock, state (READY / DAMAGED / <nonfunctional> / LOST), what it's doing, battery, last heard; GPS for lost and nonfunctional drones. Docked drones first, then reserves, then lost.
+[*][b]Diag[/b] - what's wrong and why. First a list of [b]issues[/b] (or "No issues"): unknown or guessed pads, up not set, drones not ready / damaged / lost, orders a drone hasn't confirmed. Then the full state: every dock's facing and how it's known, pad class, owner, learned pad types, the drone defaults being handed out, script load. Last: the 5 most recent events.
+[*][b]Log[/b] - the full history with times: joins, pad assignments, moves, lost drones, learned facings, orders sent. Handy to find out what happened while you were away ("where did Drone-05 go?").
+[/list]
+Each view fits the screen by itself (font size and screen size are measured) and [b]scrolls[/b] when the list is longer - the header stays, the rest moves on every few seconds. [b]DHC Screen=2[/b] picks a screen on a multi-screen block. [b]DHC Lines=[/b] forces a number of lines if the automatic fit doesn't suit you.
+
+[h2]7. Base PB Custom Data - simple and fully customised[/h2]
+Lines under the [b][Drone Defaults][/b] header are handed to every drone when it joins. They only fill in settings a drone doesn't already have, so a drone's own line always wins. Drone names are set here too: [b]DHC NamePattern[/b] decides what every auto drone is called.
+
+[b]Simple base PB setup[/b] - a good general setup:
+[code]DHC Homebase=Last_stand
+DHC NamePattern=Drone-##
+[Drone Defaults]
+DHC LaunchAI=true
+DHC DisableAI=true
+DHC Speed=95
+DHC Creep=0.5
+DHC AlignDist=50
+DHC Lateral=0.5
+DHC LaunchClear=30
+DHC LaunchSpeed=10
+DHC Leash=5000
+DHC AutoHome Damage=40
+DHC AutoHome Battery=20
+DHC Combat=true[/code]
+
+[b]Fully customised base PB[/b] - every base option, and every drone option handed out as a default:
+[code]DHC Homebase=Last_stand
+DHC Key=MySecret
+DHC NamePattern=Viper-##
+DHC DockPattern=Bay-##
+DHC Lease=600
+DHC LaunchGap=3
+DHC LaunchSpacing=30
+DHC BaseUp=Up
+[Drone Defaults]
+DHC LaunchAI=true
+DHC DisableAI=true
+DHC Speed=95
+DHC Creep=0.5
+DHC AlignDist=50
+DHC Lateral=0.5
+DHC LaunchClear=30
+DHC LaunchSpeed=10
+DHC Leash=5000
+DHC AutoHome Damage=40
+DHC AutoHome Battery=20
+DHC Combat=true
+DHC AI Setup=true
+DHC AI Speed=30
+DHC AI Precision=false
+DHC AI Avoid=true
+DHC AI Scan=5
+DHC AI Pattern=Circle
+DHC AI Priority=Closest
+DHC Rename=true
+DHC BlockPattern=<drone> - <block>
+DHC Relocate=true[/code]
+Every option is explained in Part 5. Notes:
+[list]
+[*][b]DHC Key[/b] is never handed out as a default. With a key set, put the same [b]DHC Key=[/b] line in every drone PB - drones only join a base whose key they already have.
+[*][b]DHC BaseUp[/b] is only needed if you don't want the first docked drone to set the base's up.
+[*]Defaults reach a drone when it joins. Drones that already have a name keep what they have - edit their own Custom Data, or set their DHC Connect= back to auto to rejoin.
+[/list]
+
+
+========================= PART 3 =========================
+[h1]Building a drone[/h1]
+
+[h2]1. Blocks[/h2]
+[table]
+[tr][th]Block[/th][th]Notes[/th][/tr]
+[tr][td]Programmable Block[/td][td]Runs DHC Home[/td][/tr]
+[tr][td]Remote Control[/td][td]One, or add [b][DHC][/b] to the name of the one to use. Its front = the drone's nose.[/td][/tr]
+[tr][td]Connector[/td][td]Vanilla connector (not the small 1x1 one for large-grid pads). If there are several, add [b][DHC][/b] to the docking one. Belly, roof, nose, tail or side - all work.[/td][/tr]
+[tr][td]Antenna[/td][td]On and broadcasting[/td][/tr]
+[tr][td]Thrusters[/td][td]In all 6 directions[/td][/tr]
+[tr][td]Gyroscope[/td][td]At least one[/td][/tr]
+[tr][td]Power[/td][td]Batteries / reactor / engine[/td][/tr]
+[tr][td]AI Flight (Move)[/td][td]For combat[/td][/tr]
+[tr][td]AI Offensive (Combat)[/td][td]For combat, with weapons on the drone[/td][/tr]
+[tr][td]Camera (recommended)[/td][td]Facing forward - lets the drone see asteroids on the way home[/td][/tr]
+[/table]
+For a cargo shuttle without weapons: [b]DHC Combat=false[/b].
+
+[h2]2. Drone PB Custom Data - simple and fully customised[/h2]
+[b]Simple drone PB setup[/b] - this is all any drone needs:
+[code]DHC Homedest=auto
+DHC Connect=auto[/code]
+The drone joins the nearest homebase, gets a name from the base's DHC NamePattern (Drone-01, Drone-02 ...), its own free pad that fits its connector and the base's [Drone Defaults], then flies to its pad. The script writes [b]DHC Homedest=, DHC Connect=, DHC Name=[/b] and [b]DHC Connector Type=[/b] back into the Custom Data so you can see what it got.
+
+[b]Fully customised drone PB[/b] - every drone option set on the drone itself:
+[code]DHC Homedest=Last_stand
+DHC Connect=Dock_3
+DHC Name=Viper-1
+DHC Key=MySecret
+DHC Connector Type=Up
+DHC LaunchAI=true
+DHC DisableAI=true
+DHC Speed=95
+DHC Creep=0.5
+DHC AlignDist=50
+DHC Lateral=0.5
+DHC LaunchClear=30
+DHC LaunchSpeed=10
+DHC LaunchGap=3
+DHC LaunchSpacing=30
+DHC Leash=5000
+DHC AutoHome Damage=40
+DHC AutoHome Battery=20
+DHC Combat=true
+DHC AI Setup=true
+DHC AI Speed=30
+DHC AI Precision=false
+DHC AI Avoid=true
+DHC AI Scan=5
+DHC AI Pattern=Hit
+DHC AI Priority=Largest
+DHC Rename=true
+DHC BlockPattern=<drone> - <block>
+DHC Relocate=true
+DHC IgnoreMerge=false[/code]
+Every option is explained in Part 5. Notes:
+[list]
+[*][b]DHC Homedest / DHC Connect[/b] pick a specific base and pad. If the pad is taken, the base gives a free one instead and says so in its log.
+[*][b]DHC Name[/b] overrides the base's NamePattern for this one drone. With a name the base manages the drone (roster, defaults, MOVE). Leave it out and the drone keeps your own grid and block names, is only listed on the roster, and gets [b]no[/b] [Drone Defaults].
+[*]A drone's own lines always win over the base's [Drone Defaults] - set only what should differ from the fleet.
+[/list]
+
+[h2]3. Turning the AI on at launch[/h2]
+[list]
+[*][b]DHC LaunchAI=true[/b] - the script switches AI Flight + AI Offensive on once the drone is clear of the dock. Nothing else needed.
+[*]Or a timer named [b][DHC] Launched[/b] with: AI Flight On, AI Offensive On, AI Flight Activate Behavior, AI Offensive Activate Behavior. (Never put a PB "LAUNCH" action on this timer.)
+[/list]
+On recall and while docked the AI blocks are switched off (DHC DisableAI=true, default).
+
+[h2]4. AI combat setup[/h2]
+At launch the script sets the AI blocks up (DHC AI Setup=true, default):
+[list]
+[*][b]DHC AI Speed=30[/b] - AI Flight speed limit. (The block's own default is very slow.)
+[*][b]DHC AI Scan=5[/b] - how often AI Offensive looks for targets (seconds).
+[*][b]DHC AI Avoid=true[/b], [b]DHC AI Precision=false[/b].
+[*][b]DHC AI Override=false[/b] - only if your AI Offensive block has the Intercept override of collision avoidance; keeps it off.
+[*][b]DHC AI Pattern=Circle[/b] (or Intercept, Hit...) and [b]DHC AI Priority=Closest[/b] (Largest, Smallest) - only changed if you set them.
+[/list]
+
+[h2]5. Optional timers[/h2]
+Name contains: [b][DHC] Launched[/b], [b][DHC] Homing[/b], [b][DHC] Docked[/b], [b][DHC] Failed[/b]. The script triggers them at those moments - use them for lights, sounds, batteries to recharge on dock, etc.
+
+[h2]6. Preflight[/h2]
+The drone's PB screen shows [b]PREFLIGHT: READY[/b] or lists what is missing / damaged / misconfigured. A NOT READY drone will not launch. A drone that loses thrust, gyros or control in flight reports [b]<nonfunctional>[/b] to the base with its GPS, and its pad is freed for a reserve.
+
+[h2]7. Printing drones[/h2]
+A drone built by a projector stays quiet while it is merged to the printer (any locked merge block): no joining, no renaming, no flying. Release the merge block and it joins within seconds. Save the blueprint with [b]DHC Homedest=auto / DHC Connect=auto[/b] in the PB.
+
+
+========================= PART 4 =========================
+[h1]Running the fleet[/h1]
+
+[h2]1. Launch[/h2]
+[b]ATTACK[/b] (base) or [b]LAUNCH[/b] (drone). Each drone backs out along its pad's axis at 1 m/s, then faster to [b]DHC LaunchClear[/b] (30 m), matches the carrier's motion, then hands over to the AI. Docks close together launch in turns ([b]DHC LaunchGap[/b] seconds apart); docks in the same [b]DHC Group[/b] go together.
+
+[h2]2. Recall[/h2]
+[b]RECALL[/b] (base) or [b]HOME[/b] (drone). The drone:
+[olist]
+[*]switches its AI off,
+[*]flies nose-first toward home (around the base and any asteroids it has seen),
+[*]moves out in front of its pad to the approach distance,
+[*]slides across until it is on the pad's axis, turns to its docking attitude,
+[*]checks the lane to the pad with a camera, comes straight in, locks.
+[/olist]
+The base gives a drone a pad that matches its connector first. When those are full it offers any pad the drone can hold: with no gravity that is every pad, in gravity it needs thrust of 1.2x its current weight in that pose.
+
+[b]STOP[/b] on a drone hands full control back to you at any time: thrusters and gyros released, AI blocks off. A drone given its pad by hand can dock on any pad that fits it - a belly drone on a ceiling pad simply docks upside down. In gravity it first checks it has the thrust to hold that pose; if not it stops with "not enough thrust to hold this pose".
+
+[h2]3. Automatic return[/h2]
+[list]
+[*][b]DHC AutoHome Battery=20[/b] - go home below 20% battery.
+[*][b]DHC AutoHome Ammo=true[/b] - out of ammo (DHC Ammo says EMPTY) while flying: go home to reload. EMPTY also blocks launching (DHC AmmoGate=true); LOW still launches.
+[*][b]DHC FirstDock=true[/b] - a drone must dock once at a DHC dock before it accepts a launch order.
+[*][b]DHC Charge=true[/b] - docked: batteries go to Recharge while the dock really supplies power, back to Auto before undocking.
+[*][b]DHC AutoHome Damage=40[/b] - go home after losing 40% of its blocks.
+[*][b]DHC Leash=5000[/b] - go home when more than 5 km from home.
+[*][b]DHC AutoHome Join=true[/b] - a drone that joins while floating free (and nobody is flying it) flies to its dock by itself. Good for printed drones. Off by default.
+[/list]
+
+[h2]4. The roster[/h2]
+[table]
+[tr][th]State[/th][th]Meaning[/th][/tr]
+[tr][td]READY[/td][td]Healthy[/td][/tr]
+[tr][td]NOT READY[/td][td]New or half-built, never passed preflight[/td][/tr]
+[tr][td]DAMAGED[/td][td]Lost something but can still fly home[/td][/tr]
+[tr][td]<nonfunctional>[/td][td]Still talking but can't fly - its pad is freed, GPS shown[/td][/tr]
+[tr][td]LOST[/td][td]Silent longer than [b]DHC Lease[/b] (600 s) - pad and name freed[/td][/tr]
+[/table]
+Reserve drones take freed pads automatically, the one with the most battery first. A new print takes the lowest free name (a lost Drone-05 is replaced by a new Drone-05).
+
+[b]Drone traffic[/b] (on by default, DHC Peers=false on a drone turns it off): a drone waits for one ahead of it. Two in each other's way split, the senior going up and the junior down, or backing up if there is no room. A drone dropping into its dock has right of way. Seniority is the order of first docking at that base, then the order of joining.
+
+[b]Base check[/b]: a drone left holding within 500 m of the base (DHC Ring=) with its own dock empty is sent HOME again, at most once a minute. A broken, unpowered or missing dock sends its drone to parking; it keeps the claim and returns when a dock of that name works again. In a standoff the drone that arrived last backs off 1.5 of its own size and waits a minute.
+
+[b]Charging rotation[/b] (for reserves): put [b]DHC Connect=Charging[/b] on one or more spare connectors (once there is a second one they are numbered Charging_1, Charging_2 ... for you). The emptiest waiting reserve gets a free charger. When all are taken, the fullest docked one leaves once it has 50% (or a waiter is under 25%), provided it has 20 points more than the waiter and has been docked 60 s. The rest wait at the parking point: [b]DHC Park=Up 200[/b] on the base PB (default), other directions, or a pasted [b]GPS:[/b]. Keep it inside antenna range. Settings: DHC ParkSpacing=40, ChargeLeave=50, ChargeMin=25, ChargeGap=20, ChargeStay=60.
+
+[h2]5. Moving a drone to another pad[/h2]
+[list]
+[*]Base: [b]MOVE Drone-03 Dock-07[/b], or
+[*]change the drone's [b]DHC Connect=[/b] by hand.
+[/list]
+The base accepts it if the pad is free and its facing is known (otherwise it puts the old pad back and says why in its log and on the drone). Spaces and underscores don't matter, and the pad number alone works (13 = Dock_13) if only one pad has it. A docked drone then undocks and flies to the new pad. [b]DHC Relocate=false[/b] keeps a drone where it is.
+
+[h2]6. Pad types[/h2]
+Each drone writes [b]DHC Connector Type=[/b] from where its connector sits: [b]Up[/b] (belly -> floor pads), [b]Down[/b] (roof -> ceiling pads), [b]Side[/b] (nose/tail/flank -> wall pads). Auto drones only get pads of their type. Set [b]Any[/b] to allow every pad.
+
+[h2]7. Docking by hand[/h2]
+Unlock a docked drone yourself and its dampeners switch on, so it doesn't drift off. Drones docked at a static base keep dampeners on; on a moving carrier they stay off while docked so they don't fight the carrier.
+
+
+========================= PART 5 =========================
+[h1]Settings reference[/h1]
+All settings are [b]DHC <name>=<value>[/b] lines in Custom Data. Spaces and capitals in names don't matter.
+
+[h2]Base PB[/h2]
+[table]
+[tr][th]Setting[/th][th]Default[/th][th]What it does[/th][/tr]
+[tr][td]DHC Homebase=[/td][td]-[/td][td]Makes this PB a homebase, with this name[/td][/tr]
+[tr][td]DHC Key=[/td][td]none[/td][td]Shared secret; drones need the same key[/td][/tr]
+[tr][td]DHC NamePattern=[/td][td]Drone-##[/td][td]Names for auto drones[/td][/tr]
+[tr][td]DHC DockPattern=[/td][td]Dock-##[/td][td]Names for DHC Connect=All docks[/td][/tr]
+[tr][td]DHC Lease=[/td][td]600[/td][td]Seconds of silence before a drone is LOST[/td][/tr]
+[tr][td]DHC LaunchGap=[/td][td]3[/td][td]Seconds between launch turns[/td][/tr]
+[tr][td]DHC LaunchSpacing=[/td][td]30[/td][td]Docks closer than drone size + this launch in turns[/td][/tr]
+[tr][td]DHC BaseUp=[/td][td]-[/td][td]Which PB axis is up (normally set by the first docking)[/td][/tr]
+
+[tr][td][Drone Defaults][/td][td]-[/td][td]Lines below are given to joining drones[/td][/tr]
+[/table]
+
+[h2]Dock connector[/h2]
+[table]
+[tr][th]Setting[/th][th]What it does[/th][/tr]
+[tr][td]DHC Connect=[/td][td]Dock name, All (auto-named) or Charging (reserved)[/td][/tr]
+[tr][td]DHC Approach=[/td][td]Staging distance, default 50 m[/td][/tr]
+[tr][td]DHC Group=[/td][td]Launch together with docks of the same group[/td][/tr]
+[tr][td]DHC Face=[/td][td]Connecting side of the block (Forward/Backward/Up/Down/Left/Right)[/td][/tr]
+[tr][td]DHC FaceDocked=[/td][td]Written by the script after a docking[/td][/tr]
+[tr][td]DHC PadClass=[/td][td]Up / Down / Side - written by the script, edit to reclassify[/td][/tr]
+[/table]
+
+[h2]Drone PB[/h2]
+[table]
+[tr][th]Setting[/th][th]Default[/th][th]What it does[/th][/tr]
+[tr][td]DHC Homedest=[/td][td]-[/td][td]Homebase name, or auto[/td][/tr]
+[tr][td]DHC Connect=[/td][td]-[/td][td]Dock name, or auto[/td][/tr]
+[tr][td]DHC Speed=[/td][td]60[/td][td]Max speed flying home (m/s)[/td][/tr]
+[tr][td]DHC Creep=[/td][td]0.5[/td][td]Final approach speed (m/s)[/td][/tr]
+[tr][td]DHC AlignDist=[/td][td]100[/td][td]Distance where it turns to docking attitude[/td][/tr]
+[tr][td]DHC Lateral=[/td][td]0.5[/td][td]Max sideways error on final approach (m)[/td][/tr]
+[tr][td]DHC LaunchClear=[/td][td]30[/td][td]How far out before the AI takes over (m)[/td][/tr]
+[tr][td]DHC LaunchSpeed=[/td][td]10[/td][td]Launch speed (m/s)[/td][/tr]
+[tr][td]DHC LaunchGap= / DHC LaunchSpacing=[/td][td]base's[/td][td]Override the base's launch-turn settings for this drone[/td][/tr]
+[tr][td]DHC Name=[/td][td]-[/td][td]Drone name (auto drones get one from the base's NamePattern)[/td][/tr]
+[tr][td]DHC Key=[/td][td]none[/td][td]Must match the base's key[/td][/tr]
+[tr][td]DHC Leash=[/td][td]0[/td][td]Auto-home beyond this distance (m), 0 = off[/td][/tr]
+[tr][td]DHC AutoHome Battery=[/td][td]0[/td][td]Auto-home below this battery %[/td][/tr]
+[tr][td]DHC AutoHome Join=[/td][td]false[/td][td]true = fly to its dock right after joining[/td][/tr]
+[tr][td]DHC AutoHome Damage=[/td][td]0[/td][td]Auto-home after this % of blocks lost[/td][/tr]
+[tr][td]DHC LaunchAI=[/td][td]false[/td][td]Script switches the AI on after launch[/td][/tr]
+[tr][td]DHC DisableAI=[/td][td]true[/td][td]AI off while homing and docked[/td][/tr]
+[tr][td]DHC Combat=[/td][td]true[/td][td]false = no AI blocks / weapons needed[/td][/tr]
+[tr][td]DHC AI Setup=[/td][td]true[/td][td]Set AI blocks up at launch (AI Speed 30, AI Scan 5, AI Avoid true, AI Precision false, AI Pattern, AI Priority)[/td][/tr]
+[tr][td]DHC Connector Type=[/td][td]auto[/td][td]Up / Down / Side / Any pads[/td][/tr]
+[tr][td]DHC Relocate=[/td][td]true[/td][td]Fly to its own pad if parked on another[/td][/tr]
+[tr][td]DHC Rename=[/td][td]true[/td][td]Prefix blocks with the drone's name[/td][/tr]
+[tr][td]DHC BlockPattern=[/td][td]<drone> - <block>[/td][td]Block name format[/td][/tr]
+[tr][td]DHC IgnoreMerge=[/td][td]false[/td][td]Don't wait while a merge block is locked[/td][/tr]
+[/table]
+
+[h2]Arguments[/h2]
+[b]Base:[/b] ATTACK [target], RECALL [target], MOVE <drone> <dock>, RELEASE <drone|dock>, FORGET <drone>, RELOAD
+[b]Drone:[/b] LAUNCH, HOME, STOP, RESCAN, RELEARN (forget learned docked attitude), STRIPNAME <name> (remove a name prefix from all blocks - e.g. on a printer ship that got renamed)
+
+[h2]Block name tags (drone)[/h2]
+[b][DHC][/b] on the Remote Control / connector to use, or on an LCD to show status. [b][DHC:2][/b] on a cockpit = show status on its screen 2.
+
+
+========================= PART 6 =========================
+[h1]Troubleshooting[/h1]
+
+[h2]First: read the PB screens[/h2]
+[b]Drone:[/b] its PB screen is a self-check - [b]PREFLIGHT: READY[/b] or what's missing or broken - plus its state, route, distances and last message. After a failed docking it also shows a [b]trace[/b]: the last 10 steps, each with height in front of the pad (h), distance off the pad's axis (side) and how many asteroids it knows about.
+[b]Base:[/b] the PB screen gives the summary; put [b]DHC Display=Diag[/b] on an LCD to see every issue listed with its reason.
+
+[h2]The base log[/h2]
+[b]DHC Display=Log[/b] on an LCD shows the full history with times; the Diag view shows the last 5 events.
+
+[h2]Common problems[/h2]
+[table]
+[tr][th]You see[/th][th]Cause / fix[/th][/tr]
+[tr][td]Drone comes in sideways at pad height and pushes into the platform[/td][td]The pad's facing is wrong. Check the Diag LCD view: dock a ship on that pad once, or set DHC Face=.[/td][/tr]
+[tr][td]Dock shows ? on the base screen[/td][td]Landing pad not confirmed: dock a ship on one pad of that type by hand.[/td][/tr]
+[tr][td]Up: ... (assumed)[/td][td]Put DHC PadClass=Up on one standard connector facing up, or DHC BaseUp= on the base PB.[/td][/tr]
+[tr][td]AI stays off after launch[/td][td]No DHC LaunchAI=true and no [DHC] Launched timer (or the timer lacks the "On" actions).[/td][/tr]
+[tr][td]Drone fights at 10-15 m/s[/td][td]AI Flight speed limit. Keep DHC AI Setup=true or raise it by hand.[/td][/tr]
+[tr][td]"Blocked - full thrust but not moving"[/td][td]Touching something: neighbour drone, base structure, rock. It backs out and retries; check pad spacing.[/td][/tr]
+[tr][td]"Lane blocked: rock X m along the way"[/td][td]Asteroid between the staging point and the pad. Use another pad or clear the rock.[/td][/tr]
+[tr][td]Never locks, keeps creeping[/td][td]Something on the drone sticks out further than its connector, or it uses the small 1x1 connector on a large pad.[/td][/tr]
+[tr][td]Printer ship got renamed[/td][td]Old version. Run STRIPNAME <drone name> on a PB on the printer.[/td][/tr]
+[tr][td]Drone keeps getting its old pad back[/td][td]Use MOVE on the base, or the new pad is taken / unknown (see base log).[/td][/tr]
+[tr][td]"KEY MISMATCH"[/td][td]DHC Key= differs between base and drone.[/td][/tr]
+[tr][td]"two drones use this name"[/td][td]Two drone PBs report the same DHC Name= (often a copied PB or blueprint). Give one a new name.[/td][/tr]
+[tr][td]"asks for dock '...' - no dock by that name"[/td][td]Typo in the drone's DHC Connect=.[/td][/tr]
+[tr][td]"not enough thrust to hold this pose"[/td][td]Docking that pad means hanging sideways / upside down in gravity. Use another pad, add thrust, or turn the gravity off.[/td][/tr]
+[/table]
+
+[h2]Limits[/h2]
+[list]
+[*]Asteroids are avoided as whole spheres (their bounding box), so routes near big asteroids can be long and high.
+[*]Asteroids are only known after a camera has seen them. Other ships are not avoided.
+[*]Enclosed hangars must be open on the side drones slide in from, at the approach distance (DHC Approach=).
+[*]Reserve drones don't patrol. Waiting ones keep AI Offensive on with AI Flight off, so only turrets are sure to engage.
+[/list]
+
+[h2]Reporting a problem[/h2]
+Include: a screenshot of the drone PB screen (taken right after the problem, so the flight trace is still on it), the base PB screen and the base Diag view. Say what you expected and what it did.
