@@ -2457,8 +2457,8 @@ int ApplyDefaults(string defs)
         int eq = raw.IndexOf('=');
         if (eq < 0) continue;
         string k = raw.Substring(0, eq).Trim();
-        if (k.Length < 3 || !k.ToLower().StartsWith("dh")) continue;
-        k = k.Substring(2).Trim();
+        if (k.Length < 4 || !k.ToLower().StartsWith("dhc")) continue;   // "DHC <key>"
+        k = k.Substring(3).Trim();
         string nk = Norm(k);
         if (nk == "homebase" || nk == "homedest" || nk == "connect" || nk == "name" || nk == "key") continue;
         if (Cfg(MainSection(Me.CustomData), k) != "") continue;
@@ -2471,7 +2471,7 @@ int ApplyDefaults(string defs)
 // Set "DHC <key>=<value>" in this PB's Custom Data (replace the line, or add it).
 void SetCfgLine(string key, string value)
 {
-    string want = ("dh" + key).Replace(" ", "").ToLower();
+    string want = ("dhc" + key).Replace(" ", "").ToLower();
     var lines = new List<string>(Me.CustomData.Replace("\r", "").Split('\n'));
     int lim = lines.Count;
     for (int i = 0; i < lines.Count; i++)
@@ -2708,7 +2708,7 @@ bool Blocked(IMyShipConnector c, Vector3D a)
 
 void DelBlockCfg(IMyTerminalBlock b, string key)
 {
-    string want = ("dh" + key).ToLower();
+    string want = ("dhc" + key).ToLower();
     var keep = new List<string>();
     foreach (var l in b.CustomData.Replace("\r", "").Split('\n'))
     {
@@ -2720,7 +2720,7 @@ void DelBlockCfg(IMyTerminalBlock b, string key)
 
 void SetBlockCfg(IMyTerminalBlock b, string key, string value)
 {
-    string want = ("dh" + key).Replace(" ", "").ToLower();
+    string want = ("dhc" + key).Replace(" ", "").ToLower();
     var lines = new List<string>(b.CustomData.Replace("\r", "").Split('\n'));
     string line = "DHC " + key + "=" + value;
     for (int i = 0; i < lines.Count; i++)
@@ -3703,7 +3703,7 @@ void Yield()
 static string Cfg(string data, string name)
 {
     if (string.IsNullOrEmpty(data)) return "";
-    string want = ("dh" + name).Replace(" ", "").ToLower();
+    string want = ("dhc" + name).Replace(" ", "").ToLower();
     foreach (var raw in data.Split('\n'))
     {
         int eq = raw.IndexOf('=');

@@ -246,7 +246,7 @@ static string Cfg(string data, string name)
     if (cut >= 0) data = data.Substring(0, cut);
     cut = data.IndexOf("=== DHC DIAG LOG ===");
     if (cut >= 0) data = data.Substring(0, cut);
-    string want = ("dh" + name).Replace(" ", "").ToLower();
+    string want = ("dhc" + name).Replace(" ", "").ToLower();
     foreach (var raw in data.Split('\n'))
     {
         int eq = raw.IndexOf('=');
