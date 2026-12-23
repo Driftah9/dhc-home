@@ -93,7 +93,7 @@ Run the base PB with:
 [*][b]RECALL[/b] - bring all home. Same targeting.
 [/list]
 With [b]DHC Combat Deployment[/b] (base script that watches an AI Defensive / Offensive block): Action Relay [b]channel 35[/b] -> base PB run [b]ATTACK[/b], [b]channel 36[/b] -> [b]RECALL[/b]. On a single drone the same orders are [b]LAUNCH[/b] / [b]HOME[/b]. Orders are repeated to each drone until it confirms (up to 2 minutes). A drone gets RECALL even while fighting.
-Keep [b]DHC Leash[/b] shorter than the base antenna's range: out of antenna range a drone can't hear RECALL, and the leash needs the base beacon to work.
+[b]Antenna follows the leash:[/b] drones only hear RECALL and the base beacon inside the base antenna's range. If the base antenna is shorter than [b]DHC Leash[/b] (from [Drone Defaults]), the base raises it to the leash + 10% while drones are out, and puts it back once every drone is docked or within 1 km. An antenna already beyond the leash is left alone.
 
 [h2]6. Status screens[/h2]
 [b]The base PB screen[/b] shows the base name, key on/off, how it measures its motion (static grid / ship controller), where its "up" comes from, one line per dock, a roster summary, warnings and the last action:
@@ -291,7 +291,7 @@ The base gives a drone a pad that matches its connector first. When those are fu
 [*][b]DHC FirstDock=true[/b] - a drone must dock once at a DHC dock before it accepts a launch order.
 [*][b]DHC Charge=true[/b] - docked: batteries go to Recharge while the dock really supplies power, back to Auto before undocking.
 [*][b]DHC AutoHome Damage=40[/b] - go home after losing 40% of its blocks.
-[*][b]DHC Leash=5000[/b] - go home when more than 5 km from home.
+[*][b]DHC Leash=5000[/b] - go home when more than 5 km from home. Set it in the base's [Drone Defaults] and the base antenna follows it (raised to 5.5 km while drones are out, if it is shorter).
 [*][b]DHC AutoHome Join=true[/b] - a drone that joins while floating free (and nobody is flying it) flies to its dock by itself. Good for printed drones. Off by default.
 [/list]
 

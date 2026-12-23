@@ -263,3 +263,11 @@ Doors: PARKED (owner: not encountered yet). Path learning: only for enclosed/dug
 In-game tests: see docs/TEST_PLAN_v3.23.md (T1-T10). Room: ~3.9k chars left after v3.23 (96,112).
 
 Error #14 (STOP gyro): ON HOLD per owner 2026-12-06 — watch for recurrence; T2 only if it happens again.
+
+## v3.35 (2026-12-22): antenna follows the leash — built, NOT yet tested in game
+- Owner spec: base reads `DHC Leash` (from [Drone Defaults]). Base antenna shorter than the leash → raised to leash + 10% while drones are out; back to its normal range once every drone is docked or within 1 km (min(1000, 80% of normal)). Antenna already ≥ leash → left alone.
+- One antenna managed: the longest broadcasting one on this construct. State in Storage `A|id|normal|set` so a reload mid-sortie still restores. Hand edit of the slider while raised = new normal range, no re-raise until drones are home.
+- Drones not heard since reload are ignored (no position yet). Per-drone leash overrides aren't visible to the base (only the [Drone Defaults] value).
+- Margin is 10% (owner example was +50 m): a drone overshoots the leash before it turns back.
+- Also in this round: DH→DHC rename had left the Custom Data parser matching `dh` → every `DHC` key read blank (fixed 8d67423).
+- Test: base antenna 2200 m, [Drone Defaults] DHC Leash=6000 → ATTACK → base screen "Antenna: 6.6 km for leash 6 km (normal 2.2 km)" once a drone passes 1 km → RECALL → back to 2.2 km after the last drone is within 1 km / docked.

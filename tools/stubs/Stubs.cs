@@ -9,7 +9,7 @@ namespace VRageMath {
   public static Vector3D operator*(double b,Vector3D a){return a;} public static Vector3D operator/(Vector3D a,double b){return a;}
   public static bool operator==(Vector3D a,Vector3D b){return true;} public static bool operator!=(Vector3D a,Vector3D b){return false;}
   public override bool Equals(object o){return false;} public override int GetHashCode(){return 0;}
-  public static double Distance(Vector3D a,Vector3D b){return 0;} public static double Dot(Vector3D a,Vector3D b){return 0;}
+  public static double Distance(Vector3D a,Vector3D b){return 0;} public static double DistanceSquared(Vector3D a,Vector3D b){return 0;} public static double Dot(Vector3D a,Vector3D b){return 0;}
   public static Vector3D Cross(Vector3D a,Vector3D b){return a;} public static Vector3D Normalize(Vector3D a){return a;}
   public static Vector3D TransformNormal(Vector3D a,MatrixD m){return a;} public static Vector3D CalculatePerpendicularVector(Vector3D a){return a;}
  }
@@ -61,7 +61,7 @@ namespace Sandbox.ModAPI.Ingame {
  public interface IMyGyro : IMyFunctionalBlock { bool GyroOverride{get;set;} }
  public interface IMyPowerProducer : IMyFunctionalBlock { float MaxOutput{get;} }
  public interface IMyBatteryBlock : IMyPowerProducer { float CurrentStoredPower{get;} float MaxStoredPower{get;} float CurrentInput{get;} ChargeMode ChargeMode{get;set;} }
- public interface IMyRadioAntenna : IMyFunctionalBlock { bool EnableBroadcasting{get;set;} }
+ public interface IMyRadioAntenna : IMyFunctionalBlock { bool EnableBroadcasting{get;set;} float Radius{get;set;} }
  public interface IMyUserControllableGun : IMyFunctionalBlock { bool IsShooting{get;} }
  public interface IMyCargoContainer : IMyTerminalBlock {}
  public interface IMyTransponder : IMyFunctionalBlock { int Channel{get;set;} }

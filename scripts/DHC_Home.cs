@@ -1,5 +1,5 @@
 // =====================================================================
-// DHC Home v3.34 - one script, role set by Custom Data
+// DHC Home v3.35 - one script, role set by Custom Data
 //
 // QUICK SETUP - new base
 //   1. Base PB Custom Data:     DHC Homebase=<name>
@@ -56,6 +56,13 @@
 //                                                 (Forward for vanilla connectors). Normally not
 //                                                 needed: learned from anything docked to it. Landing
 //                                                 pads stay unused until one of their type has docked.
+//   Antenna follows the leash (v3.35, base PB, automatic): [Drone Defaults] DHC Leash=6000 and the
+//                           base antenna is shorter (2200 m) -> when a drone goes out past ~1 km the
+//                           antenna is raised to the leash + 10% (6600 m) so drones out to the leash still
+//                           hear RECALL and the beacon. Back to 2200 m once every drone is docked or
+//                           within 1 km (or 80% of the normal range, if that is less). An antenna already
+//                           at or beyond the leash is left alone. Change the slider by hand while it is
+//                           raised and your value is kept as the normal range.
 //   Status screens (LCD / cockpit Custom Data):
 //                           DHC Display=Roster     fleet list | Diag = what's wrong + full state | Log = history
 //                                                 Fits the screen by itself and scrolls when longer.
@@ -327,6 +334,10 @@ string cfgNamePattern = "Drone-##", cfgDockPattern = "Dock-##", defaultsText = "
 double cfgChargeLeave = 50, cfgChargeMin = 25, cfgChargeGap = 20, cfgChargeStay = 60, cfgParkSpacing = 40;
 string cfgPark = "";
 List<IMyTerminalBlock> baseDisplays = new List<IMyTerminalBlock>();
+// v3.35 antenna follows the leash: the one antenna we raised, its normal range and what we set
+List<IMyRadioAntenna> baseAnts = new List<IMyRadioAntenna>();
+long antId = 0; float antNormal = 0, antSet = 0; bool antHandHold = false; string antInfo = "";
+const double ANT_MARGIN = 0.10, ANT_HOME = 1000;
 
 // =====================================================================
 
@@ -357,6 +368,7 @@ void Save()
     foreach (var e in roster)
         sb.Append("\nR|" + e.id + "|" + e.name.Replace("|", "") + "|" + e.dock.Replace("|", "") + "|"
                   + (e.managed ? "1" : "0") + "|" + (e.lost ? "1" : "0") + "|" + e.visit.Replace("|", "") + "|" + e.rank + "|" + e.claim.Replace("|", ""));
+    if (antId != 0) sb.Append("\nA|" + antId + "|" + antNormal.ToString("0") + "|" + antSet.ToString("0"));
     Storage = sb.ToString();
 }
 
@@ -401,7 +413,7 @@ void Main(string argument, UpdateType updateSource)
     double interval = Me.CubeGrid.IsStatic ? 1.0 : 0.15;
     if (hostOn && clock - lastBroadcast >= interval) { lastBroadcast = clock; Broadcast(); }
     if (hostOn && stampPending) StampPadClasses();
-    if (hostOn && clock - lastAlloc >= 2) { lastAlloc = clock; Allocate(); CheckDocks(); Rotate(); ResendOrders(); if (attackOn) LatchLaunch(); }
+    if (hostOn && clock - lastAlloc >= 2) { lastAlloc = clock; Allocate(); CheckDocks(); Rotate(); ResendOrders(); if (attackOn) LatchLaunch(); AntennaTick(); }
     if (droneOn) ChargeTick();
     if (droneOn && clock - lastStat >= 3) SendStat();
     if (droneOn && pfFlight && (Homing() || Launching()))
@@ -1861,6 +1873,11 @@ void LoadStorage()
     foreach (var line in lines)
     {
         var p = line.Split('|');
+        if (p[0] == "A" && p.Length >= 4)      // v3.35: an antenna we raised for the leash - restore it later
+        {
+            long.TryParse(p[1], out antId); float.TryParse(p[2], out antNormal); float.TryParse(p[3], out antSet);
+            continue;
+        }
         if ((p[0] == "DH2" || p[0] == "DH3") && p.Length >= 4)
         {
             Vector3D f, u;
@@ -2596,6 +2613,65 @@ void Handoff()
 // =====================================================================
 // HOMEBASE ROLE - roster, assignments, orders
 // =====================================================================
+
+// v3.35 antenna follows the leash. Drones only hear RECALL and the base beacon inside the base
+// antenna's range, and the drone leash needs that beacon. So while drones are out, a base antenna
+// shorter than DHC Leash ([Drone Defaults]) is raised to leash + 10%; it goes back to its normal
+// range once every drone is docked or close in. One antenna is managed: the longest broadcasting one.
+void AntennaTick()
+{
+    antInfo = "";
+    double leash = Num(defaultsText, "Leash", 0, 0, 100000);
+    GridTerminalSystem.GetBlocksOfType(baseAnts, a => a.IsSameConstructAs(Me) && a.IsFunctional && a.Enabled && a.EnableBroadcasting);
+    IMyRadioAntenna mine = null, best = null;
+    foreach (var a in baseAnts)
+    {
+        if (a.EntityId == antId) mine = a;
+        if (best == null || a.Radius > best.Radius) best = a;
+    }
+    if (antId != 0 && mine == null) { antId = 0; antHandHold = false; Save(); }   // gone or switched off: nothing to restore
+
+    // hand edit while raised: the player's value is the new normal range, no more raising this sortie
+    if (mine != null && Math.Abs(mine.Radius - antSet) > 1)
+    {
+        Log("Antenna set by hand to " + Km(mine.Radius) + " - kept as its normal range");
+        antId = 0; antHandHold = true; mine = null; Save();
+    }
+
+    float normal = mine != null ? antNormal : (best != null ? best.Radius : 0);
+    double homeR = Math.Min(ANT_HOME, normal * 0.8), homeSq = homeR * homeR;
+    Vector3D here = Me.GetPosition();
+    bool anyOut = false;
+    foreach (var r in roster)
+        if (!r.lost && r.heard > 0 && r.st != "Docked" && Vector3D.DistanceSquared(r.pos, here) > homeSq)   // heard 0 = not since reload, no position yet { anyOut = true; break; }
+    if (!anyOut) antHandHold = false;
+
+    if (mine != null)
+    {
+        if (!anyOut || leash <= 0)
+        {
+            mine.Radius = antNormal;
+            Log("Antenna back to " + Km(antNormal) + (anyOut ? " (leash off)" : " - drones home"));
+            antId = 0; Save();
+            return;
+        }
+        antInfo = "Antenna: " + Km(mine.Radius) + " for leash " + Km(leash) + " (normal " + Km(antNormal) + ")"
+                  + (mine.Radius < leash ? " - CAPPED, below the leash" : "");
+        return;
+    }
+    if (best == null || leash <= 0) return;
+    if (best.Radius >= leash) { antInfo = "Antenna: " + Km(best.Radius) + " covers leash " + Km(leash); return; }
+    if (!anyOut || antHandHold) { antInfo = "Antenna: " + Km(best.Radius) + " (raised to " + Km(leash * (1 + ANT_MARGIN)) + " while drones are out)"; return; }
+
+    antNormal = best.Radius;
+    best.Radius = (float)(leash * (1 + ANT_MARGIN));
+    antSet = best.Radius;                 // the game caps it at the block's maximum
+    antId = best.EntityId;
+    Log("Antenna " + Km(antNormal) + " -> " + Km(antSet) + " for leash " + Km(leash) + (antSet < leash ? " (block maximum)" : ""));
+    Save();
+}
+
+static string Km(double m) { return m >= 1000 ? (m / 1000).ToString("0.#") + " km" : m.ToString("0") + " m"; }
 
 void HandleStat(MyIGCMessage msg)
 {
@@ -3358,7 +3434,7 @@ void ShowStatus()
     if (Runtime.UpdateFrequency == UpdateFrequency.Update1 && ++showCount < 10) { Echo(lastShown); return; }   // keep info text for DHC Diag
     showCount = 0;
     var sb = new StringBuilder();
-    sb.AppendLine("DHC Home v3.34");
+    sb.AppendLine("DHC Home v3.35");
 
     if (!hostOn && !droneOn)
     {
@@ -3388,6 +3464,7 @@ void ShowStatus()
         int crew = 0, res = 0, lost = 0, bad = 0;
         foreach (var r in roster) { if (r.lost) lost++; else { if (r.dock == "") res++; else crew++; if (r.level != 0) bad++; } }
         sb.AppendLine("Roster: " + crew + " docked crew, " + res + " reserve, " + lost + " lost" + (bad > 0 ? ", " + bad + " not ready/damaged" : ""));
+        if (antInfo != "") sb.AppendLine(antInfo);
         sb.AppendLine("Status screens: " + baseDisplays.Count + (baseDisplays.Count == 0 ? " (DHC Display=Roster / Diag on an LCD)" : ""));
         if (hostWarn != "") sb.Append(hostWarn);
     }
