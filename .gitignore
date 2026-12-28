@@ -2,3 +2,16 @@ tmp/
 *.bak
 bin/
 obj/
+
+# Internal dev files (kept locally, not published)
+CLAUDE.md
+HANDOFF.md
+archive/
+docs/REFERENCES.md
+docs/TEST_PLAN_*.md
+tools/sims/
+tools/mdk.sh
+scripts/DHC_AIProbe.cs
+scripts/DHC_Diag.cs
+scripts/DHC_PathLab.cs
+scripts/DHC_Reset.cs

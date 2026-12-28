@@ -15,6 +15,6 @@ wrap() {  # PB scripts are class bodies: wrap them in a Program class for mcs
     && echo "OK   $1  ($(wc -c < "$1") chars)"
 }
 if [ -n "$1" ]; then wrap "$1"; exit; fi
-# Compile check only. The paste build is made by tools/mdk.sh (MDK2) since v3.27: minify.py output is over 100k.
+# Compile check only. The paste build is made with MDK2 (see docs/BUILDING.md); minify.py output is over 100k.
 wrap scripts/DHC_Home.cs
-echo "Paste build: tools/mdk.sh. Bump the version in DHC_Home.cs (2 places) and tools/pb_header.txt."
+echo "Paste build: MDK2, see docs/BUILDING.md. Bump the version in DHC_Home.cs (2 places) and tools/pb_header.txt."

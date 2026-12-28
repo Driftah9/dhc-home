@@ -79,10 +79,9 @@ In active development and tested on a live server. Core docking (moving carrier,
 
 | Path | What |
 |---|---|
-| `scripts/` | Source. `DHC_Home.cs` is the release; `DHC_Diag`, `DHC_PathLab`, `DHC_Reset`, `DHC_AIProbe` are test tools, never released |
-| `docs/` | User guide, test plan, and `DHC_Workshop_Description.txt` (Steam Workshop BBCode, for publishing) |
-| `tools/` | Build / minify / MDK² scripts and simulators |
-| `archive/` | Old versions, kept as history |
+| `scripts/` | Source. `DHC_Home.cs` is the full commented source; `DHC_Home_PB.cs` is the minified paste build |
+| `docs/` | User guide, Workshop description (Steam BBCode), v3.37 hangar design notes, and [`BUILDING.md`](docs/BUILDING.md) (how it is built) |
+| `tools/` | Compile-check script, minifier, PB header, and API stubs |
 
 ## Credits
 
