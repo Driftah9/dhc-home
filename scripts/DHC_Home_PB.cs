@@ -1,674 +1,736 @@
-// DHC Home v3.35 (test build - full commented source: DHC_Home.cs)
+// DHC Home v3.37 (test build - full commented source: DHC_Home.cs)
 // QUICK SETUP: base PB DHC Homebase=<name> | connectors DHC Connect=<name> or All
 // UP: DHC PadClass=Up on ONE standard connector facing up (ships: Remote Control top), or DHC BaseUp= on base PB. Landing pads: dock one by hand once.
 // Drone: DHC Homedest=auto  DHC Connect=auto   |  Move a drone: base arg MOVE <drone> <dock>, or edit the drone's DHC Connect=
 // Reserves: add DHC Connect=Charging connectors; base DHC Park=Up 200 (or GPS:...) = where the rest wait
 // 
-const string A="DHC_HOME",B="DHC_CMD",C="DHC_STAT",E="DHC_ASSIGN",G="DHC_VISIT",H="DHC_PEER",I="DHC_RANK";const double J
-=1.5,K=2.0,L=1.0,M=0.7,N=1.5,O=9.5492966;const int P=5,Q=3;static readonly Vector3D S=new Vector3D(1,-1,-1);// state names are shown on screen: MDK2 must not rename them
+const string A="DHC_HOME",B="DHC_CMD",C="DHC_STAT",E="DHC_ASSIGN",G="DHC_VISIT",H="DHC_PEER",I="#force",J="DHC_RANK";
+const double M=1.5,N=2.0,O=1.0,P=0.7,Q=1.5,S=9.5492966;const int T=5,U=3;static readonly Vector3D W=new Vector3D(1,-1,-1);// state names are shown on screen: MDK2 must not rename them
 enum St { Idle, Transit, Stage, PreDock, Align, Creep, Abort, Docked, LaunchWait, LaunchOut, LaunchHold, Parking }
-string T="",U="",W="",ª="";double µ=0,º=0,À=-99,Á=-1,Â=0,Ã=60,Ä=0.5,Å=0,Æ=0,Ç=100,È=0.5,É=30,Ê=10,Ë=0,Ì=3,Í=30,Î=-999,Ï,
-Ð=50,Ñ=-1,Ò=-1,Ó=0,Ô=0,Õ=-99,Ö=-99,Ø=0,Ù=0,Ú=0,Û=0,Ü=double.MaxValue,Ý=0,Þ=Math.PI,ß=-1,à=0,á=-99,â=1,ã=0.05,ä=30,å=-1,æ=
-0,ç=-99,è=double.MaxValue,é=-99,ê=0,ë=-1;int ì=0,í,î,ï=0,ð=0,ñ=0,ò=0,ó=5,ô=1,õ=0;string ö="",ø="",ù="",ú="",û="",ü="",ý=
-"",þ="",ÿ="",Ā="",ā="",Ă="",ă="<drone> - <block>",Ą="",ą="",Ć="",ć="",Ĉ="",ĉ="";bool Ċ=false;IMyShipController ċ,Č;List<
-IMyShipConnector>č=new List<IMyShipConnector>();List<string>Ď=new List<string>(),ď=new List<string>(),Đ=new List<string>(),đ=new List<
-string>(),Ē=new List<string>(),ē=new List<string>(),Ĕ=new List<string>(),ĕ=new List<string>();List<double>Ė=new List<double>()
-,ė=new List<double>(),Ę=new List<double>();List<int>ę=new List<int>();List<int>Ě=new List<int>();Vector3D ě,Ĝ,ĝ,Ğ,ğ,Ġ,ġ,Ģ
-,ģ,Ĥ,ĥ,Ħ,ħ,Ĩ,ĩ,Ī,ī,Ĭ,ĭ,Į,į,İ;Dictionary<string,int>ı=new Dictionary<string,int>();Dictionary<string,string>Ĳ=new
-Dictionary<string,string>();Dictionary<long,int>ĳ=new Dictionary<long,int>();bool Ĵ=false,ĵ=false,Ķ=false,ķ=false,ĸ=false,Ĺ=true,ĺ
-=false,Ļ=false,ļ=false,Ľ=false,ľ=false,Ŀ=false,ŀ=true,Ł=true,ł=true,Ń=true,ń=false,Ņ=false,ņ=false,Ň=false,ň=true,ŉ=true,
-Ŋ=false,ŋ=false,Ō=false,ō=false,Ŏ=true,ŏ=false,Ő=true,ő=false,Œ=false;List<MyTuple<string,Vector3D,Vector3D,Vector3D,int,
-MyTuple<double,string>>>œ=new List<MyTuple<string,Vector3D,Vector3D,Vector3D,int,MyTuple<double,string>>>();bool Ŕ=false;
-IMyBroadcastListener ŕ,Ŗ;IMyShipConnector ŗ;List<IMyThrust>Ř=new List<IMyThrust>();List<IMyThrust>[]ř=new List<IMyThrust>[6];List<IMyGyro>Ś=
-new List<IMyGyro>();List<IMyBatteryBlock>ś=new List<IMyBatteryBlock>();List<IMyFunctionalBlock>Ŝ=new List<
-IMyFunctionalBlock>();List<IMyTerminalBlock>ŝ=new List<IMyTerminalBlock>();IMyTimerBlock Ş,ş,Š,š;bool Ţ=false,ţ=false,Ť=false;long ť=0,Ŧ=0
-,ŧ=0,Ũ=0;MatrixD ũ;List<string>Ū=new List<string>();List<Vector3D>ū=new List<Vector3D>(),Ŭ=new List<Vector3D>(),ŭ=new
-List<Vector3D>();bool Ů=false;MatrixD ů;string Ű="";St ű=St.Idle;double[]Ų=new double[6];IMyBroadcastListener ų;bool Ŵ=true,
-ŵ=false,Ŷ=true;bool ŷ=false;List<IMyShipController>Ÿ=new List<IMyShipController>();List<IMyTextSurface>Ź=new List<
-IMyTextSurface>();List<IMyRadioAntenna>ź=new List<IMyRadioAntenna>();List<IMyPowerProducer>Ż=new List<IMyPowerProducer>();List<
-IMyUserControllableGun>ż=new List<IMyUserControllableGun>();List<IMyTransponder>Ž=new List<IMyTransponder>();List<IMyCameraBlock>ž=new List<
-IMyCameraBlock>();List<long>ſ=new List<long>();List<string>ƀ=new List<string>();static string[]Ɓ={"READY","NOT READY","DAMAGED",
-"<nonfunctional>","LOST"};class ƍ{public long Ƃ;public Vector3D ƃ,Ƅ,ƅ,Ɔ,Ƈ,ƈ;public int Ɖ;public bool Ɗ;public double Ƌ,ƌ;}List<ƍ>Ǝ=new
-List<ƍ>();IMyBroadcastListener Ə;bool Ɛ=true,Ƒ=false,ƒ=false,Ɠ=false,Ɣ=true,ƕ=false;int Ɩ=int.MaxValue,Ɨ=0;long Ƙ=0;double ƙ
-=-1,ƚ=-1,ƛ=500,Ɯ=0,Ɲ=0,ƞ=0,Ɵ=-99,Ơ=-99,ơ=0;Vector3D Ƣ,ƣ,Ƥ;List<Vector3D>ƥ=new List<Vector3D>();class ǅ{public string Ʀ=""
-,Ƨ="",ƨ="",Ʃ="",ƪ="",ƫ="",Ƭ="",ƭ="",Ʈ="",Ű="";public double Ư=-1,ư=-999,Ƌ,Ʊ,Ʋ=-1,Ƴ=-99,ƴ=-999,Ƶ=-99,ƶ=-99,Ʒ=-1,Ƹ,ƹ=-99,ƺ=
--99;public int Ɖ,ƻ=1,Ƽ=-1;public long Ƃ,ƽ,ƾ,ƿ;public Vector3D ǀ,ǁ=new Vector3D(9,9,9);public bool ǂ,ǃ,Ǆ;}List<ǅ>ǆ=new
-List<ǅ>();List<string>Ǉ=new List<string>();long ǈ=0,ǉ=0;double Ǌ=-99,ǋ=600,ǌ=-99,Ǎ=50,ǎ=25,Ǐ=20,ǐ=60,Ǒ=40;string ǒ=
-"Drone-##",Ǔ="Dock-##",ǔ="",Ǖ="",ǖ="";List<IMyTerminalBlock>Ǘ=new List<IMyTerminalBlock>();List<IMyRadioAntenna>ǘ=new List<
-IMyRadioAntenna>();float Ǚ=0,ǚ=0;bool Ǜ=false;const double ǜ=0.10,ǝ=1000;public
+string ª="",µ="",º="",À="";double Á=0,Â=0,Ã=-99,Ä=-1,Å=0,Æ=60,Ç=0.5,È=0,É=0,Ê=100,Ë=0.5,Ì=30,Í=10,Î=0,Ï=3,Ð=30,Ñ=-999,Ò,
+Ó=50,Ô=-1,Õ=-1,Ö=0,Ø=0,Ù=-99,Ú=-99,Û=0,Ü=0,Ý=0,Þ=0,ß=double.MaxValue,à=0,á=Math.PI,â=-1,ã=0,ä=-99,å=1,æ=0.05,ç=30,è=-1,é=
+0,ê=-99,ë=double.MaxValue,ì=-99,í=0,î=-1;int ï=0,ð,ñ,ò=0,ó=0,ô=0,õ=0,ö=5,ø=1,ù=0;string ú="",û="",ü="",ý="",þ="",ÿ="",Ā=
+"",ā="",Ă="",ă="",Ą="",ą="",Ć="<drone> - <block>",ć="",Ĉ="",ĉ="",Ċ="",ċ="",Č="";bool č=false;IMyShipController Ď,ď;List<
+IMyShipConnector>Đ=new List<IMyShipConnector>();List<string>đ=new List<string>(),Ē=new List<string>(),ē=new List<string>(),Ĕ=new List<
+string>(),ĕ=new List<string>(),Ė=new List<string>(),ė=new List<string>(),Ę=new List<string>();List<double>ę=new List<double>()
+,Ě=new List<double>(),ě=new List<double>();List<int>Ĝ=new List<int>();List<int>ĝ=new List<int>();Vector3D Ğ,ğ,Ġ,ġ,Ģ,ģ,Ĥ,ĥ
+,Ħ,ħ,Ĩ,ĩ,Ī,ī,Ĭ,ĭ,Į,į,İ,ı,Ĳ,ĳ;Dictionary<string,int>Ĵ=new Dictionary<string,int>();Dictionary<string,string>ĵ=new
+Dictionary<string,string>();Dictionary<long,int>Ķ=new Dictionary<long,int>();bool ķ=false,ĸ=false,Ĺ=false,ĺ=false,Ļ=false,ļ=true,Ľ
+=false,ľ=false,Ŀ=false,ŀ=false,Ł=false,ł=false,Ń=true,ń=true,Ņ=true,ņ=true,Ň=false,ň=false,ŉ=false,Ŋ=false,ŋ=true,Ō=true,
+ō=false,Ŏ=false,ŏ=false,Ő=false,ő=true,Œ=false,œ=true,Ŕ=false,ŕ=false;List<MyTuple<string,Vector3D,Vector3D,Vector3D,int,
+MyTuple<double,string>>>Ŗ=new List<MyTuple<string,Vector3D,Vector3D,Vector3D,int,MyTuple<double,string>>>();bool ŗ=false;
+IMyBroadcastListener Ř,ř;IMyShipConnector Ś;List<IMyThrust>ś=new List<IMyThrust>();List<IMyThrust>[]Ŝ=new List<IMyThrust>[6];List<IMyGyro>ŝ=
+new List<IMyGyro>();List<IMyBatteryBlock>Ş=new List<IMyBatteryBlock>();List<IMyFunctionalBlock>ş=new List<
+IMyFunctionalBlock>();List<IMyTerminalBlock>Š=new List<IMyTerminalBlock>();IMyTimerBlock š,Ţ,ţ,Ť;bool ť=false,Ŧ=false,ŧ=false;long Ũ=0,ũ=0
+,Ū=0,ū=0;MatrixD Ŭ;List<string>ŭ=new List<string>();List<Vector3D>Ů=new List<Vector3D>(),ů=new List<Vector3D>(),Ű=new
+List<Vector3D>();bool ű=false;MatrixD Ų;string ų="";St Ŵ=St.Idle;double[]ŵ=new double[6];IMyBroadcastListener Ŷ;bool ŷ=true,
+Ÿ=false,Ź=true;bool ź=false;List<IMyShipController>Ż=new List<IMyShipController>();List<IMyTextSurface>ż=new List<
+IMyTextSurface>();List<IMyRadioAntenna>Ž=new List<IMyRadioAntenna>();List<IMyPowerProducer>ž=new List<IMyPowerProducer>();List<
+IMyUserControllableGun>ſ=new List<IMyUserControllableGun>();List<IMyTransponder>ƀ=new List<IMyTransponder>();List<IMyCameraBlock>Ɓ=new List<
+IMyCameraBlock>();List<long>Ƃ=new List<long>();List<string>ƃ=new List<string>();static string[]Ƅ={"READY","NOT READY","DAMAGED",
+"<nonfunctional>","LOST"};class Ɛ{public long ƅ;public Vector3D Ɔ,Ƈ,ƈ,Ɖ,Ɗ,Ƌ;public int ƌ;public bool ƍ;public double Ǝ,Ə;}List<Ɛ>Ƒ=new
+List<Ɛ>();IMyBroadcastListener ƒ;bool Ɠ=true,Ɣ=false,ƕ=false,Ɩ=false,Ɨ=true,Ƙ=false;int ƙ=int.MaxValue,ƚ=0;long ƛ=0;double Ɯ
+=-1,Ɲ=-1,ƞ=500,Ɵ=0,Ơ=0,ơ=0,Ƣ=-99,ƣ=-99,Ƥ=0;Vector3D ƥ,Ʀ,Ƨ;List<Vector3D>ƨ=new List<Vector3D>();class Ǌ{public string Ʃ=""
+,ƪ="",ƫ="",Ƭ="",ƭ="",Ʈ="",Ư="",ư="",Ʊ="",ų="";public double Ʋ=-1,Ƴ=-999,Ǝ,ƴ,Ƶ=-1,ƶ=-99,Ʒ=-999,Ƹ=-99,ƹ=-99,ƺ=-1,ƻ,Ƽ=-99,ƽ=
+-99;public int ƌ,ƾ=1,ƿ=-1,ǀ;public long ƅ,ǁ,ǂ,ǃ;public Vector3D Ǆ,ǅ=new Vector3D(9,9,9);public bool ǆ,Ǉ,ǈ,ǉ;}List<Ǌ>ǋ=new
+List<Ǌ>();List<string>ǌ=new List<string>();long Ǎ=0,ǎ=0;double Ǐ=-99,ǐ=600,Ǒ=-99,ǒ=50,Ǔ=25,ǔ=20,Ǖ=60,ǖ=40;string Ǘ=
+"Drone-##",ǘ="Dock-##",Ǚ="",ǚ="",Ǜ="";List<IMyTerminalBlock>ǜ=new List<IMyTerminalBlock>();List<IMyRadioAntenna>ǝ=new List<
+IMyRadioAntenna>();float Ǟ=0,ǟ=0;bool Ǡ=false;const double ǡ=0.10,Ǣ=1000;public
  Program
-(){for(int Ǟ=0;Ǟ<6;Ǟ++)ř[Ǟ]=new List<IMyThrust>();ŕ=IGC.RegisterBroadcastListener(A);Ŗ=IGC.RegisterBroadcastListener(B);ų
-=IGC.RegisterBroadcastListener(C);Ə=IGC.RegisterBroadcastListener(H);ǟ();Ǡ(true);ǡ();Ǣ(true);if(Ŕ)Ō=ǣ();if(Ċ)Ǥ();ǥ();Ǧ(ǧ(
+(){for(int ǣ=0;ǣ<6;ǣ++)Ŝ[ǣ]=new List<IMyThrust>();Ř=IGC.RegisterBroadcastListener(A);ř=IGC.RegisterBroadcastListener(B);Ŷ
+=IGC.RegisterBroadcastListener(C);ƒ=IGC.RegisterBroadcastListener(H);Ǥ();ǥ(true);Ǧ();ǧ(true);if(ŗ)ŏ=Ǩ();if(č)ǩ();Ǫ();ǫ(Ǭ(
 )?St.Docked:St.Idle);}void
  Save
-(){var Ǩ=new StringBuilder();Ǩ.Append(Ů?"DH3|"+þ+"|"+ǩ(ĥ)+"|"+ǩ(Ħ)+"|"+(ĺ?"1":"0")+"|"+ǩ(ħ)+"|"+ǩ(Ĩ)+"|"+ǩ(ĩ)+"|"+Ŧ:"-");
-Ǩ.Append("\nS|"+ŧ+"|"+(ō?"1":"0")+"|"+Ą.Replace("|","")+"|"+(Ŀ?"1":"0")+"|"+(ŷ?"1":"0"));Ǩ.Append("\nO|"+ǈ);foreach(var Ǫ
-in ǆ)Ǩ.Append("\nR|"+Ǫ.Ƃ+"|"+Ǫ.Ƨ.Replace("|","")+"|"+Ǫ.ƨ.Replace("|","")+"|"+(Ǫ.ǂ?"1":"0")+"|"+(Ǫ.ǃ?"1":"0")+"|"+Ǫ.Ű.
-Replace("|","")+"|"+Ǫ.Ɖ+"|"+Ǫ.Ʀ.Replace("|",""));if(ǉ!=0)Ǩ.Append("\nA|"+ǉ+"|"+Ǚ.ToString("0")+"|"+ǚ.ToString("0"));Storage=Ǩ.
-ToString();}void
+(){var ǭ=new StringBuilder();ǭ.Append(ű?"DH3|"+ā+"|"+Ǯ(Ĩ)+"|"+Ǯ(ĩ)+"|"+(Ľ?"1":"0")+"|"+Ǯ(Ī)+"|"+Ǯ(ī)+"|"+Ǯ(Ĭ)+"|"+ũ:"-");
+ǭ.Append("\nS|"+Ū+"|"+(Ő?"1":"0")+"|"+ć.Replace("|","")+"|"+(ł?"1":"0")+"|"+(ź?"1":"0"));ǭ.Append("\nO|"+Ǎ);foreach(var ǯ
+in ǋ)ǭ.Append("\nR|"+ǯ.ƅ+"|"+ǯ.ƪ.Replace("|","")+"|"+ǯ.ƫ.Replace("|","")+"|"+(ǯ.ǆ?"1":"0")+"|"+(ǯ.Ǉ?"1":"0")+"|"+ǯ.ų.
+Replace("|","")+"|"+ǯ.ƌ+"|"+ǯ.Ʃ.Replace("|",""));if(ǎ!=0)ǭ.Append("\nA|"+ǎ+"|"+Ǟ.ToString("0")+"|"+ǟ.ToString("0"));foreach(var
+Ǳ in ǰ)ǭ.Append("\nL|"+Ǳ.ǲ.X+"|"+Ǳ.ǲ.Y+"|"+Ǳ.ǲ.Z+"|"+Ǳ.ǳ);Storage=ǭ.ToString();}void
  Main
-(string ǫ,UpdateType Ǭ){double ǭ=Runtime.TimeSinceLastRun.TotalSeconds;µ+=ǭ;Ø+=ǭ;º+=ǭ;ª="";ƣ=Vector3D.Zero;Ƒ=false;ơ=ǭ;ƕ=
-false;Ǯ();if(!string.IsNullOrWhiteSpace(ǫ))ǯ(ǫ.Trim());if(º>=5){º=0;Ǡ(false);ǡ();if(Ċ)Ǥ();if(Ŕ){Ō=ǣ();if(ű==St.Idle||ű==St.
-Docked)Ǣ(false);if(ǰ()&&!Ō&&Ĉ!=""&&!ő){Ǳ("Homedest",Ĉ);ŷ=true;Save();ŧ=0;Ǡ(false);W="Joined homebase "+ü;}if(ő)W=
-"Two homebases named "+Ĉ+" - not joining";Ĉ="";è=double.MaxValue;ő=false;if(Ă!=""&&!Ō)ǲ(Ą,Ă);if(!Ō&&ǳ(Ǵ(Me.CustomData),"Connector Type")==""&&
-ǵ()!="")Ǳ("Connector Type",ǵ());ǥ();}}double Ƕ=Me.CubeGrid.IsStatic?1.0:0.15;if(Ċ&&µ-Á>=Ƕ){Á=µ;Ƿ();}if(Ċ&&ĵ)Ǹ();if(Ċ&&µ-Ǌ
->=2){Ǌ=µ;ǹ();Ǻ();ǻ();Ǽ();if(ņ)ǽ();Ǿ();}if(Ŕ)ǿ();if(Ŕ&&µ-ç>=3)Ȁ();if(Ŕ&&Œ&&(ȁ()||Ȃ()))ȃ("NONFUNCTIONAL: "+(ē.Count>0?ē[0]:
-"?"));if(Ŕ){if(ű==St.Idle||ű==St.Docked)Ȅ();else if(ű==St.LaunchWait){if(!ǧ()){if(Č!=null&&!Č.Closed)Č.DampenersOverride=
-true;W="Launch wait cancelled - undocked by hand, dampeners ON";Ǧ(St.Idle);}else if(µ>=Ô)ȅ();}else if(ű==St.LaunchOut||ű==St
-.LaunchHold)Ȇ(ǭ);else if(ű==St.Parking)ȇ();else Ȉ(ǭ);if(ƒ){ƒ=false;if(Ȃ())ȃ("Another drone stayed in the way");else if(ȁ(
-)&&ű!=St.Abort){ȉ("Another drone stayed in the way");Ɣ=true;}}if(!Ƒ)ƞ=Math.Max(0,ƞ-ǭ);Ȋ();}else if(ű!=St.Idle&&ű!=St.
-Docked)ȋ("Drone role removed from Custom Data");Ȍ();}void ǯ(string ȍ){var Ȏ=ȍ.Split(new[]{' '},2,StringSplitOptions.
-RemoveEmptyEntries);string ƫ=Ȏ[0].ToUpper();switch(ƫ){case"LAUNCH":if(!Ŕ){W="Set DHC Homedest= and DHC Connect= first";return;}ȏ();break;
-case"HOME":if(!Ŕ){W="Set DHC Homedest= and DHC Connect= first";return;}Ȑ("Manual HOME");break;case"ATTACK":if(Ċ){if(Ȏ.Length
-<=1||ȑ(Ȏ[1])=="all"){if(!ņ)Ȓ("Attack latch ON");ņ=true;}ȓ("LAUNCH",Ȏ.Length>1?Ȏ[1]:"");}else if(Ŕ)ȏ();break;case"MOVE":{if
-(!Ċ){W="This PB is not a homebase (set DHC Homebase=)";return;}var Ȕ=(Ȏ.Length>1?Ȏ[1]:"").Split(new[]{' '},
-StringSplitOptions.RemoveEmptyEntries);if(Ȕ.Length<2){W="Usage: MOVE <drone> <dock>";return;}var Ȗ=ȕ(Ȕ[0]);if(Ȗ==null||!Ȗ.ǂ){W=
-"MOVE: no auto drone named '"+Ȕ[0]+"'";return;}string ƪ=ȗ(Ȗ,Ȕ[1]);W=ƪ==""?"MOVE "+Ȗ.Ƨ+" -> "+Ȗ.ƨ:"MOVE refused: "+ƪ;break;}case"RELEASE":case"FORGET"
-:{if(!Ċ){W="This PB is not a homebase (set DHC Homebase=)";return;}var Ǫ=Ȏ.Length>1?ȕ(Ȏ[1]):null;if(Ǫ==null){W=ƫ+
-": no drone or dock named '"+(Ȏ.Length>1?Ȏ[1]:"")+"'";return;}if(ƫ=="FORGET"){ǆ.Remove(Ǫ);Ȓ(Ǫ.Ƨ+" removed from roster");}else{Ȓ(Ǫ.Ƨ+
-" released by hand"+(Ǫ.ƨ!=""?" - "+Ǫ.ƨ+" free":""));Ǫ.ǃ=true;if(Ǫ.ǂ)Ǫ.ƨ="";}W=ƫ+" "+Ǫ.Ƨ;break;}case"STOP":Ļ=false;if(Ș())Ŏ=false;ȋ(
-"Stopped - full control returned");å=µ+3;foreach(var ș in Ŝ)if(!ș.Closed)ș.Enabled=false;{var Ț=Č as IMyRemoteControl;if(Ț!=null)Ț.SetAutoPilotEnabled(
-false);}W+=" ("+Ś.Count+" gyros, "+Ř.Count+" thrusters released, AI off)";break;case"RELEARN":Ů=false;ĺ=false;Ŧ=0;Ŀ=false;W=
-"Docked orientation forgotten - will point the connector at the dock and re-learn when docked";break;case"STRIPNAME":{if(Ȏ.Length<2){W="Usage: STRIPNAME <name>   e.g. STRIPNAME Drone-03";return;}int ț=ă.IndexOf(
-"<block>");string Ȝ=ă.Substring(0,ț).Replace("<drone>",Ȏ[1].Trim());string ȝ=ă.Substring(ț+7).Replace("<drone>",Ȏ[1].Trim());var
-Ȟ=new List<IMyTerminalBlock>();GridTerminalSystem.GetBlocksOfType(Ȟ,ș=>ș.IsSameConstructAs(Me));int ȟ=0;foreach(var ș in
-Ȟ){string ȡ=Ƞ(ș.CustomName,Ȝ,ȝ);if(ȡ!=null&&ȡ!=""){ș.CustomName=ȡ;ȟ++;}}W="STRIPNAME: "+ȟ+
-" block names cleaned (rename the grid in the Info tab by hand)";break;}case"RESCAN":Ǣ(true);ǡ();W="Blocks rescanned";break;case"RELOAD":Ǡ(false);ǡ();W="Config reloaded";break;case
-"RECALL":if(!Ċ){W="This PB is not a homebase (set DHC Homebase=)";return;}if(Ȏ.Length<=1||ȑ(Ȏ[1])=="all"){if(ņ)Ȓ(
-"Attack latch OFF");ņ=false;}ȓ("HOME",Ȏ.Length>1?Ȏ[1]:"");break;default:W="Unknown argument: "+ȍ;break;}}void ǡ(){ù="";č.Clear();Ď.Clear()
-;ď.Clear();Ė.Clear();Đ.Clear();ę.Clear();đ.Clear();Ě.Clear();if(!Ċ)return;var Ȣ=new List<IMyShipController>();
-GridTerminalSystem.GetBlocksOfType(Ȣ,ș=>ș.IsSameConstructAs(Me)&&ș.IsFunctional);ċ=null;foreach(var ƃ in Ȣ)if(ƃ is IMyRemoteControl){ċ=ƃ;
-break;}if(ċ==null&&Ȣ.Count>0)ċ=Ȣ[0];var ȣ=new List<IMyShipConnector>();GridTerminalSystem.GetBlocksOfType(ȣ,ș=>ș.
-IsSameConstructAs(Me));Ȥ(ȣ);ȣ.Sort((ȍ,ș)=>ȥ(ȑ(ǳ(ȍ.CustomData,"Connect")),ȑ(ǳ(ș.CustomData,"Connect"))));foreach(var ƃ in ȣ){string Ȧ=ǳ(ƃ.
-CustomData,"Connect");if(Ȧ=="")continue;string ȟ=ȑ(Ȧ);if(Ď.Contains(ȟ)){ù+="WARNING: duplicate dock '"+Ȧ+"' on "+ƃ.CustomName+"\n"
-;continue;}double ȧ;if(!double.TryParse(ǳ(ƃ.CustomData,"Approach"),out ȧ)||ȧ<5)ȧ=50;č.Add(ƃ);Ď.Add(ȟ);ď.Add(Ȧ);Ė.Add(ȧ);Đ
-.Add(ȑ(ǳ(ƃ.CustomData,"Group")));int ȩ=Ȩ(ǳ(ƃ.CustomData,"Face"));if(ǳ(ƃ.CustomData,"FaceLearned")!="")Ȫ(ƃ,"FaceLearned");
-int ȫ=Ȩ(ǳ(ƃ.CustomData,"FaceDocked"));Ě.Add(0);if(ȩ>=0){ę.Add(ȩ);đ.Add("set");}else if(ȫ>=0){ę.Add(ȫ);đ.Add("learned");}
-else{ę.Add(0);đ.Add("default");}}if(č.Count==0)ù+="No connectors with 'DHC Connect=<name>' in their Custom Data\n";ĵ=true;ı.
-Clear();Ĳ.Clear();for(int Ǟ=0;Ǟ<č.Count;Ǟ++){string Ʃ=č[Ǟ].BlockDefinition.SubtypeId;if((đ[Ǟ]=="set"||đ[Ǟ]=="learned")&&!ı.
-ContainsKey(Ʃ)){ı[Ʃ]=ę[Ǟ];Ĳ[Ʃ]=ď[Ǟ];}}for(int Ǟ=0;Ǟ<č.Count;Ǟ++){if(đ[Ǟ]!="default")continue;string Ʃ=č[Ǟ].BlockDefinition.
-SubtypeId;int Ȭ;if(!ı.TryGetValue(Ʃ,out Ȭ))continue;ę[Ǟ]=Ȭ;đ[Ǟ]="learned via "+Ĳ[Ʃ];Ě[Ǟ]=0;}ě=Me.WorldMatrix.Up;û=
-"PB up (assumed)";bool ȭ=false;int Ȯ=Ȩ(ǳ(Ǵ(Me.CustomData),"BaseUp"));if(Ȯ>=0){ě=Me.WorldMatrix.GetDirectionVector((Base6Directions.
-Direction)Ȯ);û="DHC BaseUp";ȭ=true;}foreach(var ƃ in ȣ){if(ȭ)break;string ȯ=ȑ(ǳ(ƃ.CustomData,"PadClass"));if(ȯ!="up"&&ȯ!="down")
-continue;int Ǟ=č.IndexOf(ƃ),Ȱ;if(Ǟ>=0){if(Ě[Ǟ]!=0||(đ[Ǟ]=="default"&&ƃ.Min!=ƃ.Max))continue;Ȱ=ę[Ǟ];}else if(ƃ.Min==ƃ.Max){Ȱ=Ȩ(ǳ(
-ƃ.CustomData,"Face"));if(Ȱ<0)Ȱ=0;}else continue;Vector3D Ƅ=ƃ.WorldMatrix.GetDirectionVector((Base6Directions.Direction)Ȱ)
-;ě=ȯ=="up"?Ƅ:-Ƅ;û="set by "+(Ǟ>=0?ď[Ǟ]:ƃ.CustomName);ȭ=true;}if(!ȭ&&!Me.CubeGrid.IsStatic&&ċ!=null&&!ċ.Closed){ě=ċ.
-WorldMatrix.Up;û=ċ.CustomName+" top (assumed)";}else if(!ȭ&&ċ!=null&&!ċ.Closed){Vector3D ȱ=ċ.GetArtificialGravity();if(ȱ.
-LengthSquared()>0.25){ě=-Vector3D.Normalize(ȱ);û="gravity (assumed)";}}Ĵ=ȭ;for(int Ǟ=0;Ǟ<č.Count;Ǟ++)if(đ[Ǟ]=="default"&&č[Ǟ].Min!=č[
-Ǟ].Max){đ[Ǟ]="UNKNOWN";Ě[Ǟ]=2;}var Ȳ=new List<string>();for(int Ǟ=0;Ǟ<č.Count;Ǟ++){if(Ě[Ǟ]!=2)continue;Ȳ.Add(ď[Ǟ]);}if(Ȳ.
-Count>0)ù+="WARNING: "+Ȳ.Count+" landing pad(s) not confirmed - not used: "+string.Join(", ",Ȳ)+
-". Dock a ship on one by hand (same pad type = all), or set DHC Face= on one\n";for(int Ǟ=0;Ǟ<č.Count;Ǟ++){var ƃ=č[Ǟ];if(!đ[Ǟ].StartsWith("learned via"))continue;Vector3D Ȱ=ƃ.WorldMatrix.
-GetDirectionVector((Base6Directions.Direction)ę[Ǟ]);if(ȳ(ƃ,Ȱ)&&!ȳ(ƃ,-Ȱ))ù+="WARNING: "+ď[Ǟ]+" docking side "+ȴ[ę[Ǟ]]+
-" is against the hull - mounted flipped? Set DHC Face="+ȴ[ę[Ǟ]^1]+" on it\n";}}void Ǹ(){ĵ=false;if(!Ĵ){for(int Ǟ=0;Ǟ<č.Count;Ǟ++){if(Ě[Ǟ]!=0||č[Ǟ].Closed||č[Ǟ].Status!=
-MyShipConnectorStatus.Connected)continue;var ȵ=č[Ǟ].OtherConnector;string ȶ=ȵ!=null?ȵ.CubeGrid.CustomName:"";foreach(var Ț in ǆ){string ȷ=ȑ(Ț
-.ƭ);if(Ț.ǃ||(ȷ!="up"&&ȷ!="down"))continue;if(ȑ(Ț.ƨ)!=Ď[Ǟ]&&Ț.Ƨ!=ȶ)continue;ȸ(č[Ǟ],"PadClass",ȷ=="up"?"Up":"Down");Ȓ(
-"Base up set by "+Ț.Ƨ+" docked on "+ď[Ǟ]);return;}}return;}for(int Ǟ=0;Ǟ<č.Count;Ǟ++){if(Ě[Ǟ]!=0||č[Ǟ].Closed||ǳ(č[Ǟ].CustomData,
-"PadClass")!="")continue;string Ⱥ=ȹ(Ǟ);if(Ⱥ!="")ȸ(č[Ǟ],"PadClass",Ⱥ);}}void Ƿ(){MatrixD Ȼ=Me.WorldMatrix;Vector3D ȼ=Vector3D.Zero,
-Ƚ=Vector3D.Zero,Ⱦ=Me.CubeGrid.WorldVolume.Center;if(Me.CubeGrid.IsStatic)ú="Static grid";else if(ċ!=null&&!ċ.Closed&&ċ.
-IsFunctional){var ȿ=ċ.GetShipVelocities();ȼ=ȿ.LinearVelocity;Ƚ=ȿ.AngularVelocity;Ⱦ=ċ.CenterOfMass;ú="Ship controller";}else{double ɀ
-=µ-Â;if(Ķ&&ɀ>0.01)ȼ=(Ȼ.Translation-Ĝ)/ɀ;ú="Estimated - add a Remote Control";}Ĝ=Ȼ.Translation;Â=µ;Ķ=true;MatrixD Ɂ=
-MatrixD.Transpose(Ȼ);œ.Clear();for(int Ǟ=0;Ǟ<č.Count;Ǟ++){var ƃ=č[Ǟ];if(ƃ.Closed||!ƃ.IsWorking)continue;if(ƃ.Status==
-MyShipConnectorStatus.Connected&&ƃ.OtherConnector!=null&&đ[Ǟ]!="set"){int ɂ=(int)ƃ.WorldMatrix.GetClosestDirection(-ƃ.OtherConnector.
-WorldMatrix.Forward);if(ɂ!=ę[Ǟ]||đ[Ǟ]!="learned"){if(ɂ!=ę[Ǟ])Ȓ(ď[Ǟ]+": connector face learned = "+ȴ[ɂ]);ę[Ǟ]=ɂ;đ[Ǟ]="learned";Ě[Ǟ]=
-0;if(Ȩ(ǳ(ƃ.CustomData,"FaceDocked"))!=ɂ)ȸ(ƃ,"FaceDocked",ȴ[ɂ]);}}Vector3D Ƀ=ƃ.WorldMatrix.GetDirectionVector((
-Base6Directions.Direction)ę[Ǟ]);œ.Add(new MyTuple<string,Vector3D,Vector3D,Vector3D,int,MyTuple<double,string>>(Ď[Ǟ],Vector3D.
-TransformNormal(ƃ.GetPosition()-Ȼ.Translation,Ɂ),Vector3D.TransformNormal(Ƀ,Ɂ),Vector3D.TransformNormal(Ʉ(Ƀ,ƃ.WorldMatrix),Ɂ),(int)ƃ.
-Status|(Ě[Ǟ]<<4),new MyTuple<double,string>(Ė[Ǟ],Đ[Ǟ])));}double Ʌ,Ɇ;if(!double.TryParse(ǳ(Ǵ(Me.CustomData),"LaunchGap"),out Ʌ
-)||Ʌ<0)Ʌ=-1;if(!double.TryParse(ǳ(Ǵ(Me.CustomData),"LaunchSpacing"),out Ɇ)||Ɇ<0)Ɇ=-1;var ɇ=Me.CubeGrid.WorldVolume;var Ɉ=
-new MyTuple<string,string,MatrixD,Vector3D,Vector3D,Vector3D>(ø,T,Ȼ,ȼ,Ƚ,Ⱦ);IGC.SendBroadcastMessage(A,new MyTuple<MyTuple<
+(string Ǵ,UpdateType ǵ){double Ƕ=Runtime.TimeSinceLastRun.TotalSeconds;Á+=Ƕ;Û+=Ƕ;Â+=Ƕ;À="";Ʀ=Vector3D.Zero;Ɣ=false;Ƥ=Ƕ;Ƙ=
+false;Ƿ();if(!string.IsNullOrWhiteSpace(Ǵ))Ǹ(Ǵ.Trim());if(č)ǹ();if(č)Ǻ();if(Â>=5){Â=0;ǥ(false);if(č)ǻ();Ǧ();if(č)Ǽ();if(č)ǩ()
+;if(ŗ){ŏ=Ǩ();if(Ŵ==St.Idle||Ŵ==St.Docked)ǧ(false);if(ǽ()&&!ŏ&&ċ!=""&&!Ŕ){Ǿ("Homedest",ċ);ź=true;Save();Ū=0;ǥ(false);º=
+"Joined homebase "+ÿ;}if(Ŕ)º="Two homebases named "+ċ+" - not joining";ċ="";ë=double.MaxValue;Ŕ=false;if(ą!=""&&!ŏ)ǿ(ć,ą);if(!ŏ&&Ȁ(ȁ(Me.
+CustomData),"Connector Type")==""&&Ȃ()!="")Ǿ("Connector Type",Ȃ());Ǫ();}}double ȃ=Me.CubeGrid.IsStatic?1.0:0.15;if(č&&Á-Ä>=ȃ){Ä=Á;
+Ȅ();}if(č&&ĸ)ȅ();if(č&&Á-Ǐ>=2){Ǐ=Á;Ȇ();ȇ();Ȉ();ȉ();if(ŉ)Ȋ();ȋ();}if(ŗ)Ȍ();if(ŗ&&Á-ê>=3)ȍ();if(ŗ&&ŕ&&(Ȏ()||ȏ()))Ȑ(
+"NONFUNCTIONAL: "+(Ė.Count>0?Ė[0]:"?"));if(ŗ){if(Ŵ==St.Idle||Ŵ==St.Docked)ȑ();else if(Ŵ==St.LaunchWait){if(!Ǭ()){if(ď!=null&&!ď.Closed)ď.
+DampenersOverride=true;º="Launch wait cancelled - undocked by hand, dampeners ON";ǫ(St.Idle);}else if(Á>=Ø)Ȓ();}else if(Ŵ==St.LaunchOut||
+Ŵ==St.LaunchHold)ȓ(Ƕ);else if(Ŵ==St.Parking)Ȕ();else ȕ(Ƕ);if(ƕ){ƕ=false;if(ȏ())Ȑ("Another drone stayed in the way");else
+if(Ȏ()&&Ŵ!=St.Abort){Ȗ("Another drone stayed in the way");Ɨ=true;}}if(!Ɣ)ơ=Math.Max(0,ơ-Ƕ);ȗ();}else if(Ŵ!=St.Idle&&Ŵ!=St.
+Docked)Ș("Drone role removed from Custom Data");ș();}void Ǹ(string Ț){var ț=Ț.Split(new[]{' '},2,StringSplitOptions.
+RemoveEmptyEntries);string Ʈ=ț[0].ToUpper();switch(Ʈ){case"LAUNCH":if(!ŗ){º="Set DHC Homedest= and DHC Connect= first";return;}Ȝ();break;
+case"HOME":if(!ŗ){º="Set DHC Homedest= and DHC Connect= first";return;}ȝ("Manual HOME");break;case"ATTACK":if(č){if(ț.Length
+<=1||Ȟ(ț[1])=="all"){if(!ŉ)ȟ("Attack latch ON");ŉ=true;}Ƞ("LAUNCH",ț.Length>1?ț[1]:"");}else if(ŗ)Ȝ();break;case"MOVE":{if
+(!č){º="This PB is not a homebase (set DHC Homebase=)";return;}var ȡ=(ț.Length>1?ț[1]:"").Split(new[]{' '},
+StringSplitOptions.RemoveEmptyEntries);if(ȡ.Length<2){º="Usage: MOVE <drone> <dock>";return;}var ȣ=Ȣ(ȡ[0]);if(ȣ==null||!ȣ.ǆ){º=
+"MOVE: no auto drone named '"+ȡ[0]+"'";return;}string ƭ=Ȥ(ȣ,ȡ[1]);º=ƭ==""?"MOVE "+ȣ.ƪ+" -> "+ȣ.ƫ:"MOVE refused: "+ƭ;break;}case"RELEASE":case"FORGET"
+:{if(!č){º="This PB is not a homebase (set DHC Homebase=)";return;}var ǯ=ț.Length>1?Ȣ(ț[1]):null;if(ǯ==null){º=Ʈ+
+": no drone or dock named '"+(ț.Length>1?ț[1]:"")+"'";return;}if(Ʈ=="FORGET"){ǋ.Remove(ǯ);ȟ(ǯ.ƪ+" removed from roster");}else{ȟ(ǯ.ƪ+
+" released by hand"+(ǯ.ƫ!=""?" - "+ǯ.ƫ+" free":""));ǯ.Ǉ=true;if(ǯ.ǆ)ǯ.ƫ="";}º=Ʈ+" "+ǯ.ƪ;break;}case"STOP":ľ=false;if(ȥ())ő=false;Ș(
+"Stopped - full control returned");è=Á+3;foreach(var Ȧ in ş)if(!Ȧ.Closed)Ȧ.Enabled=false;{var ȧ=ď as IMyRemoteControl;if(ȧ!=null)ȧ.SetAutoPilotEnabled(
+false);}º+=" ("+ŝ.Count+" gyros, "+ś.Count+" thrusters released, AI off)";break;case"RELEARN":ű=false;Ľ=false;ũ=0;ł=false;º=
+"Docked orientation forgotten - will point the connector at the dock and re-learn when docked";break;case"STRIPNAME":{if(ț.Length<2){º="Usage: STRIPNAME <name>   e.g. STRIPNAME Drone-03";return;}int Ȩ=Ć.IndexOf(
+"<block>");string ȩ=Ć.Substring(0,Ȩ).Replace("<drone>",ț[1].Trim());string Ȫ=Ć.Substring(Ȩ+7).Replace("<drone>",ț[1].Trim());var
+ȫ=new List<IMyTerminalBlock>();GridTerminalSystem.GetBlocksOfType(ȫ,Ȧ=>Ȧ.IsSameConstructAs(Me));int Ȭ=0;foreach(var Ȧ in
+ȫ){string Ȯ=ȭ(Ȧ.CustomName,ȩ,Ȫ);if(Ȯ!=null&&Ȯ!=""){Ȧ.CustomName=Ȯ;Ȭ++;}}º="STRIPNAME: "+Ȭ+
+" block names cleaned (rename the grid in the Info tab by hand)";break;}case"PUSH":{if(!č){º="This PB is not a homebase (set DHC Homebase=)";return;}if(Ǚ.Trim()==""){º=
+"No [Drone Defaults] lines to push - add some under [Drone Defaults] in Custom Data";return;}var ȯ=(ț.Length>1?ț[1]:"").Split(new[]{' '},StringSplitOptions.RemoveEmptyEntries);bool Ȱ=ȯ.Length>0&&Ȟ(ȯ[0])==
+"force";string ȱ=Ȱ?(ȯ.Length>1?ȯ[1]:"all"):(ȯ.Length>0?ȯ[0]:"all");string Ȳ=Ȟ(ȱ);int Ȭ=0;foreach(var ǯ in ǋ){if(ǯ.Ǉ||ǯ.ǁ==0)
+continue;if(!(Ȳ=="all"||Ȟ(ǯ.ƪ)==Ȳ||(ǯ.ƫ!=""&&Ȟ(ǯ.ƫ)==Ȳ)))continue;ǯ.ǀ=3;ǯ.ǉ=Ȱ;ǯ.ƶ=-99;Ȭ++;}ȟ("PUSH"+(Ȱ?" FORCE":"")+" "+ȱ+
+": defaults sent to "+Ȭ+" drone(s)");º="PUSH"+(Ȱ?" FORCE":"")+" "+ȱ+": "+Ȭ+" drone(s)";break;}case"FORGETLIGHTS":if(!č){º=
+"This PB is not a homebase (set DHC Homebase=)";return;}ǰ.Clear();ȳ="";Ǽ();Save();º="Light memory cleared ("+ǰ.Count+" light(s) found again)";break;case"RESCAN":ǧ(true
+);Ǧ();º="Blocks rescanned";break;case"RELOAD":ǥ(false);Ǧ();º="Config reloaded";break;case"RECALL":if(!č){º=
+"This PB is not a homebase (set DHC Homebase=)";return;}if(ț.Length<=1||Ȟ(ț[1])=="all"){if(ŉ)ȟ("Attack latch OFF");ŉ=false;}Ƞ("HOME",ț.Length>1?ț[1]:"");break;default:
+º="Unknown argument: "+Ț;break;}}void Ǧ(){ü="";Đ.Clear();đ.Clear();Ē.Clear();ę.Clear();ē.Clear();Ĝ.Clear();Ĕ.Clear();ĝ.
+Clear();if(!č)return;var ȴ=new List<IMyShipController>();GridTerminalSystem.GetBlocksOfType(ȴ,Ȧ=>Ȧ.IsSameConstructAs(Me)&&Ȧ.
+IsFunctional);Ď=null;foreach(var Ɔ in ȴ)if(Ɔ is IMyRemoteControl){Ď=Ɔ;break;}if(Ď==null&&ȴ.Count>0)Ď=ȴ[0];var ȵ=new List<
+IMyShipConnector>();GridTerminalSystem.GetBlocksOfType(ȵ,Ȧ=>Ȧ.IsSameConstructAs(Me));ȶ(ȵ);ȵ.Sort((Ț,Ȧ)=>ȷ(Ȟ(Ȁ(Ț.CustomData,"Connect")),Ȟ
+(Ȁ(Ȧ.CustomData,"Connect"))));foreach(var Ɔ in ȵ){string ȸ=Ȁ(Ɔ.CustomData,"Connect");if(ȸ=="")continue;string Ȭ=Ȟ(ȸ);if(đ
+.Contains(Ȭ)){ü+="WARNING: duplicate dock '"+ȸ+"' on "+Ɔ.CustomName+"\n";continue;}double ȹ;if(!double.TryParse(Ȁ(Ɔ.
+CustomData,"Approach"),out ȹ)||ȹ<5)ȹ=50;Đ.Add(Ɔ);đ.Add(Ȭ);Ē.Add(ȸ);ę.Add(ȹ);ē.Add(Ȟ(Ȁ(Ɔ.CustomData,"Group")));int Ȼ=Ⱥ(Ȁ(Ɔ.
+CustomData,"Face"));if(Ȁ(Ɔ.CustomData,"FaceLearned")!="")ȼ(Ɔ,"FaceLearned");int Ƚ=Ⱥ(Ȁ(Ɔ.CustomData,"FaceDocked"));ĝ.Add(0);if(Ȼ>=0
+){Ĝ.Add(Ȼ);Ĕ.Add("set");}else if(Ƚ>=0){Ĝ.Add(Ƚ);Ĕ.Add("learned");}else{Ĝ.Add(0);Ĕ.Add("default");}}if(Đ.Count==0)ü+=
+"No connectors with 'DHC Connect=<name>' in their Custom Data\n";ĸ=true;Ĵ.Clear();ĵ.Clear();for(int ǣ=0;ǣ<Đ.Count;ǣ++){string Ƭ=Đ[ǣ].BlockDefinition.SubtypeId;if((Ĕ[ǣ]=="set"||Ĕ[ǣ]==
+"learned")&&!Ĵ.ContainsKey(Ƭ)){Ĵ[Ƭ]=Ĝ[ǣ];ĵ[Ƭ]=Ē[ǣ];}}for(int ǣ=0;ǣ<Đ.Count;ǣ++){if(Ĕ[ǣ]!="default")continue;string Ƭ=Đ[ǣ].
+BlockDefinition.SubtypeId;int Ⱦ;if(!Ĵ.TryGetValue(Ƭ,out Ⱦ))continue;Ĝ[ǣ]=Ⱦ;Ĕ[ǣ]="learned via "+ĵ[Ƭ];ĝ[ǣ]=0;}Ğ=Me.WorldMatrix.Up;þ=
+"PB up (assumed)";bool ȿ=false;int ɀ=Ⱥ(Ȁ(ȁ(Me.CustomData),"BaseUp"));if(ɀ>=0){Ğ=Me.WorldMatrix.GetDirectionVector((Base6Directions.
+Direction)ɀ);þ="DHC BaseUp";ȿ=true;}foreach(var Ɔ in ȵ){if(ȿ)break;string Ɂ=Ȟ(Ȁ(Ɔ.CustomData,"PadClass"));if(Ɂ!="up"&&Ɂ!="down")
+continue;int ǣ=Đ.IndexOf(Ɔ),ɂ;if(ǣ>=0){if(ĝ[ǣ]!=0||(Ĕ[ǣ]=="default"&&Ɔ.Min!=Ɔ.Max))continue;ɂ=Ĝ[ǣ];}else if(Ɔ.Min==Ɔ.Max){ɂ=Ⱥ(Ȁ(
+Ɔ.CustomData,"Face"));if(ɂ<0)ɂ=0;}else continue;Vector3D Ƈ=Ɔ.WorldMatrix.GetDirectionVector((Base6Directions.Direction)ɂ)
+;Ğ=Ɂ=="up"?Ƈ:-Ƈ;þ="set by "+(ǣ>=0?Ē[ǣ]:Ɔ.CustomName);ȿ=true;}if(!ȿ&&!Me.CubeGrid.IsStatic&&Ď!=null&&!Ď.Closed){Ğ=Ď.
+WorldMatrix.Up;þ=Ď.CustomName+" top (assumed)";}else if(!ȿ&&Ď!=null&&!Ď.Closed){Vector3D Ƀ=Ď.GetArtificialGravity();if(Ƀ.
+LengthSquared()>0.25){Ğ=-Vector3D.Normalize(Ƀ);þ="gravity (assumed)";}}ķ=ȿ;for(int ǣ=0;ǣ<Đ.Count;ǣ++)if(Ĕ[ǣ]=="default"&&Đ[ǣ].Min!=Đ[
+ǣ].Max){Ĕ[ǣ]="UNKNOWN";ĝ[ǣ]=2;}var Ʉ=new List<string>();for(int ǣ=0;ǣ<Đ.Count;ǣ++){if(ĝ[ǣ]!=2)continue;Ʉ.Add(Ē[ǣ]);}if(Ʉ.
+Count>0)ü+="WARNING: "+Ʉ.Count+" landing pad(s) not confirmed - not used: "+string.Join(", ",Ʉ)+
+". Dock a ship on one by hand (same pad type = all), or set DHC Face= on one\n";for(int ǣ=0;ǣ<Đ.Count;ǣ++){var Ɔ=Đ[ǣ];if(!Ĕ[ǣ].StartsWith("learned via"))continue;Vector3D ɂ=Ɔ.WorldMatrix.
+GetDirectionVector((Base6Directions.Direction)Ĝ[ǣ]);if(Ʌ(Ɔ,ɂ)&&!Ʌ(Ɔ,-ɂ))ü+="WARNING: "+Ē[ǣ]+" docking side "+Ɇ[Ĝ[ǣ]]+
+" is against the hull - mounted flipped? Set DHC Face="+Ɇ[Ĝ[ǣ]^1]+" on it\n";}}void ȅ(){ĸ=false;if(!ķ){for(int ǣ=0;ǣ<Đ.Count;ǣ++){if(ĝ[ǣ]!=0||Đ[ǣ].Closed||Đ[ǣ].Status!=
+MyShipConnectorStatus.Connected)continue;var ɇ=Đ[ǣ].OtherConnector;string Ɉ=ɇ!=null?ɇ.CubeGrid.CustomName:"";foreach(var ȧ in ǋ){string Ȳ=Ȟ(ȧ
+.ư);if(ȧ.Ǉ||(Ȳ!="up"&&Ȳ!="down"))continue;if(Ȟ(ȧ.ƫ)!=đ[ǣ]&&ȧ.ƪ!=Ɉ)continue;ɉ(Đ[ǣ],"PadClass",Ȳ=="up"?"Up":"Down");ȟ(
+"Base up set by "+ȧ.ƪ+" docked on "+Ē[ǣ]);return;}}return;}for(int ǣ=0;ǣ<Đ.Count;ǣ++){if(ĝ[ǣ]!=0||Đ[ǣ].Closed||Ȁ(Đ[ǣ].CustomData,
+"PadClass")!="")continue;string ɋ=Ɋ(ǣ);if(ɋ!="")ɉ(Đ[ǣ],"PadClass",ɋ);}}void Ȅ(){MatrixD Ɍ=Me.WorldMatrix;Vector3D ɍ=Vector3D.Zero,
+Ɏ=Vector3D.Zero,ɏ=Me.CubeGrid.WorldVolume.Center;if(Me.CubeGrid.IsStatic)ý="Static grid";else if(Ď!=null&&!Ď.Closed&&Ď.
+IsFunctional){var ɐ=Ď.GetShipVelocities();ɍ=ɐ.LinearVelocity;Ɏ=ɐ.AngularVelocity;ɏ=Ď.CenterOfMass;ý="Ship controller";}else{double ɑ
+=Á-Å;if(Ĺ&&ɑ>0.01)ɍ=(Ɍ.Translation-ğ)/ɑ;ý="Estimated - add a Remote Control";}ğ=Ɍ.Translation;Å=Á;Ĺ=true;MatrixD ɒ=
+MatrixD.Transpose(Ɍ);Ŗ.Clear();for(int ǣ=0;ǣ<Đ.Count;ǣ++){var Ɔ=Đ[ǣ];if(Ɔ.Closed||!Ɔ.IsWorking)continue;if(Ɔ.Status==
+MyShipConnectorStatus.Connected&&Ɔ.OtherConnector!=null&&Ĕ[ǣ]!="set"){int ɓ=(int)Ɔ.WorldMatrix.GetClosestDirection(-Ɔ.OtherConnector.
+WorldMatrix.Forward);if(ɓ!=Ĝ[ǣ]||Ĕ[ǣ]!="learned"){if(ɓ!=Ĝ[ǣ])ȟ(Ē[ǣ]+": connector face learned = "+Ɇ[ɓ]);Ĝ[ǣ]=ɓ;Ĕ[ǣ]="learned";ĝ[ǣ]=
+0;if(Ⱥ(Ȁ(Ɔ.CustomData,"FaceDocked"))!=ɓ)ɉ(Ɔ,"FaceDocked",Ɇ[ɓ]);}}Vector3D ɔ=Ɔ.WorldMatrix.GetDirectionVector((
+Base6Directions.Direction)Ĝ[ǣ]);Ŗ.Add(new MyTuple<string,Vector3D,Vector3D,Vector3D,int,MyTuple<double,string>>(đ[ǣ],Vector3D.
+TransformNormal(Ɔ.GetPosition()-Ɍ.Translation,ɒ),Vector3D.TransformNormal(ɔ,ɒ),Vector3D.TransformNormal(ɕ(ɔ,Ɔ.WorldMatrix),ɒ),(int)Ɔ.
+Status|(ĝ[ǣ]<<4),new MyTuple<double,string>(ę[ǣ],ē[ǣ])));}double ɖ,ɗ;if(!double.TryParse(Ȁ(ȁ(Me.CustomData),"LaunchGap"),out ɖ
+)||ɖ<0)ɖ=-1;if(!double.TryParse(Ȁ(ȁ(Me.CustomData),"LaunchSpacing"),out ɗ)||ɗ<0)ɗ=-1;var ɘ=Me.CubeGrid.WorldVolume;var ə=
+new MyTuple<string,string,MatrixD,Vector3D,Vector3D,Vector3D>(û,ª,Ɍ,ɍ,Ɏ,ɏ);IGC.SendBroadcastMessage(A,new MyTuple<MyTuple<
 string,string,MatrixD,Vector3D,Vector3D,Vector3D>,Vector3D,double,ImmutableArray<MyTuple<string,Vector3D,Vector3D,Vector3D,int
-,MyTuple<double,string>>>,MyTuple<double,double>>(Ɉ,ɇ.Center,ɇ.Radius,œ.ToImmutableArray(),new MyTuple<double,double>(Ʌ,Ɇ
-)));}bool ȁ()=>ű==St.Transit||ű==St.Stage||ű==St.PreDock||ű==St.Align||ű==St.Creep||ű==St.Abort;bool Ȃ()=>ű==St.LaunchOut
-||ű==St.LaunchHold;bool ǧ()=>ŗ!=null&&!ŗ.Closed&&ŗ.Status==MyShipConnectorStatus.Connected;void ȏ(){if(Ȃ()||ű==St.
-LaunchWait){W="Already launching";return;}Ļ=false;if(Ō){W="Can't launch: still attached to the homebase";return;}if(Œ||ô==1){W=
-"Can't launch - preflight "+Ɓ[ô]+": "+(ē.Count>0?ē[0]:"");ɉ(Š);return;}Ŏ=false;if(ű==St.Parking){Ɋ(!(Ň||š!=null));Ǧ(St.Idle);}if(ȁ()){Ɋ(false);W=
-"LAUNCH: HOME cancelled";Ǧ(St.Idle);ɋ();return;}Ǣ(false);if(ā!=""){W="Can't launch: "+ā.Split('\n')[0];ɉ(Š);return;}if(!ǧ()){W=
-"LAUNCH while undocked - AI handover";ɋ();return;}Ɍ();double Ɏ=ï*ɍ();if(Ɏ>0.05){Ô=µ+Ɏ;W="LAUNCH queued: slot "+(ï+1)+" of "+ð;Ǧ(St.LaunchWait);return;}ȅ();}
-double ɍ()=>ķ?Ì:(Ñ>=0?Ñ:3);double ɏ()=>ĸ?Í:(Ò>=0?Ò:30);void Ɍ(){ï=0;ð=1;if(!Ţ||µ-Î>5||Ū.Count==0)return;var ɐ=new List<string>
-();var ɑ=new List<string>();var ɒ=new List<List<int>>();for(int Ǟ=0;Ǟ<Ū.Count;Ǟ++){string ɓ=Ē[Ǟ]!=""?"g:"+Ē[Ǟ]:"d:"+Ū[Ǟ];
-int ɔ=ɐ.IndexOf(ɓ);if(ɔ<0){ɐ.Add(ɓ);ɑ.Add(Ū[Ǟ]);ɒ.Add(new List<int>());ɔ=ɐ.Count-1;}else if(ȥ(Ū[Ǟ],ɑ[ɔ])<0)ɑ[ɔ]=Ū[Ǟ];ɒ[ɔ].
-Add(Ǟ);}var ɕ=new List<int>();for(int ɔ=0;ɔ<ɐ.Count;ɔ++)ɕ.Add(ɔ);ɕ.Sort((ɖ,ɗ)=>ȥ(ɑ[ɖ],ɑ[ɗ]));double ɘ=Č!=null?Č.CubeGrid.
-WorldVolume.Radius:5;double Ǆ=2*ɘ+ɏ();double ə=Ǆ*Ǆ;var ɚ=new int[ɐ.Count];string ɜ=ɛ();int ɝ=0,ɞ=0;for(int ȍ=0;ȍ<ɕ.Count;ȍ++){int ɟ
-=ɕ[ȍ],ɠ=0;while(true){bool ɡ=false;for(int ș=0;ș<ȍ&&!ɡ;ș++){int ɢ=ɕ[ș];if(ɚ[ɢ]!=ɠ)continue;foreach(int Ǟ in ɒ[ɟ]){foreach
-(int ɣ in ɒ[ɢ])if((ū[Ǟ]-ū[ɣ]).LengthSquared()<ə){ɡ=true;break;}if(ɡ)break;}}if(!ɡ)break;ɠ++;}ɚ[ɟ]=ɠ;if(ɠ>ɞ)ɞ=ɠ;foreach(
-int Ǟ in ɒ[ɟ])if(Ū[Ǟ]==ɜ)ɝ=ɠ;}ï=ɝ;ð=ɞ+1;}void ȅ(){if(!ǧ()){W="Launch cancelled - not docked";Ǧ(St.Idle);return;}var ɤ=ŗ.
-OtherConnector;if(ɤ==null){W="Can't launch: dock connector not readable";return;}MatrixD ɦ=ɥ(ɤ);ů=ɦ;var ȿ=Č.GetShipVelocities();Ī=ȿ.
-LinearVelocity;ī=ȿ.AngularVelocity;Ĭ=Č.CenterOfMass;Ó=µ;MatrixD Ɂ=MatrixD.Transpose(ɦ);ĭ=Vector3D.TransformNormal(Č.WorldMatrix.
-Forward,Ɂ);Į=Vector3D.TransformNormal(Č.WorldMatrix.Up,Ɂ);ÿ=ȑ(ǳ(ɤ.CustomData,"Connect"));ɧ();foreach(var ȷ in Ř)if(!ȷ.Closed)ȷ.
-Enabled=true;ɨ();for(int Ǟ=0;Ǟ<6;Ǟ++)if(Ų[Ǟ]<=0){ȃ("No thrust toward "+(Base6Directions.Direction)Ǟ+" - can't launch safely");
-return;}var Ț=Č as IMyRemoteControl;if(Ț!=null)Ț.SetAutoPilotEnabled(false);Č.DampenersOverride=false;ɩ();ŗ.Disconnect();W=
-"Launching";Ǧ(St.LaunchOut);}void Ȑ(string ƪ){if(ȁ()&&ű!=St.Abort){W="Already homing";return;}Ŏ=true;if(ǧ()){Ǧ(St.Docked);W=
-"Already docked";return;}if(Ō){W="Can't home: still attached to the homebase";return;}if(ǰ()){ɪ("No homebase yet (Homedest=auto)");
-return;}if(Ș()&&Ű==""){ɪ("Reserve: no dock assigned");return;}if(Œ){W="Can't home - NONFUNCTIONAL: "+(ē.Count>0?ē[0]:"");ɉ(Š);
-return;}Ǣ(false);if(ā!=""){W="Can't home: "+ā.Split('\n')[0];ɉ(Š);return;}if(ǧ()){Ǧ(St.Docked);W="Already docked";return;}
-foreach(var ȷ in Ř)if(!ȷ.Closed)ȷ.Enabled=true;ɨ();for(int Ǟ=0;Ǟ<6;Ǟ++)if(Ų[Ǟ]<=0){ȃ("No thrust toward "+(Base6Directions.
-Direction)Ǟ+" - can't dock safely");return;}var Ț=Č as IMyRemoteControl;if(Ț!=null)Ț.SetAutoPilotEnabled(false);Č.
-DampenersOverride=false;ɫ();ñ=0;Ù=µ;W=ƪ;ɬ=false;Ɣ=true;Ɠ=false;ƚ=-1;ƞ=0;ƀ.Clear();ĉ="";Ǧ(St.Transit);ɉ(Ş);}void ȋ(string ƪ){Ɣ=false;bool
-ɭ=ǧ();Ɋ(ɭ?(bool?)null:true);W=ƪ;Ǧ(ɭ?St.Docked:St.Idle);}void ȃ(string ƪ){Ɣ=false;Ɋ(true);W="FAILED: "+ƪ;Ǧ(St.Idle);ɉ(Š);}
-void ȉ(string ƪ){Ɣ=false;W="ABORT: "+ƪ+" - holding at staging point";Ǧ(St.Abort);ɉ(Š);}void ɮ(string ƪ){ñ++;if(ñ>Q){ȉ(
-"Docking failed ("+ƪ+")");return;}W=ƪ+" - retry "+ñ+"/"+Q;Ú=0;Ǧ(St.Stage);}string ɛ()=>Ș()&&Ű!=""?ȑ(Ű):ȑ(ý);void ɯ(string Ƅ){if(ȑ(Ƅ)==ȑ(Ű)
-)return;Ű=Ƅ;ţ=false;}bool ɰ()=>Ţ&&ĝ.LengthSquared()<0.01&&Ğ.LengthSquared()<1e-6;void ɲ(){Ɋ(ɰ());Ľ=false;ľ=false;ɱ();ɧ();
-W="Docked";ƙ=-1;Ɠ=false;ƚ=-1;Ǧ(St.Docked);ɉ(ş);}void Ɋ(bool?ɳ){var ȧ=Č as IMyRemoteControl;if(ȧ!=null&&!ȧ.Closed&&ű==St.
-Parking)ȧ.SetAutoPilotEnabled(false);foreach(var ȷ in Ř)if(!ȷ.Closed)ȷ.ThrustOverridePercentage=0f;foreach(var ɴ in Ś){if(ɴ.
-Closed)continue;ɴ.SetValueFloat("Pitch",0f);ɴ.SetValueFloat("Yaw",0f);ɴ.SetValueFloat("Roll",0f);ɴ.GyroOverride=false;}if(ɳ.
-HasValue&&Č!=null&&!Č.Closed)Č.DampenersOverride=ɳ.Value;}double ɷ(Vector3D ɵ,double ɴ){double ǁ=0;foreach(var ɶ in Ř)if(!ɶ.
-Closed&&ɶ.IsFunctional)ǁ+=ɶ.MaxEffectiveThrust*Math.Max(0,Vector3D.Dot(ɶ.WorldMatrix.Backward,ɵ));return ǁ/(Math.Max(1,Č.
-CalculateShipMass().PhysicalMass)*ɴ);}Vector3D ɽ(){var ɸ=new Vector3D(9,9,9);if(Č==null||Č.Closed||ŗ==null||ŗ.Closed)return ɸ;Vector3D ɹ=
-Č.GetNaturalGravity()+Č.GetArtificialGravity();if(ɹ.LengthSquared()<=0.25)return ɸ;double ɴ=ɹ.Length();MatrixD Ȼ=Č.
-WorldMatrix;Vector3D Ȱ=ŗ.WorldMatrix.Forward;double ɺ=Math.Min(Math.Min(ɷ(Ȼ.Forward,ɴ),ɷ(Ȼ.Backward,ɴ)),Math.Min(ɷ(Ȼ.Left,ɴ),ɷ(Ȼ.
-Right,ɴ)));double ɵ=ɷ(-Ȱ,ɴ),ɻ=ɷ(Ȱ,ɴ);double ɼ=Math.Abs(Vector3D.Dot(Ȱ,Ȼ.Up))<0.5?ɷ(Ȼ.Up,ɴ):ɺ;if(Vector3D.Dot(Ȱ,Ȼ.Up)>0.5)ɵ=
-Math.Min(ɵ,ɺ);if(Vector3D.Dot(Ȱ,Ȼ.Up)<-0.5)ɻ=Math.Min(ɻ,ɺ);return new Vector3D(ɵ,ɼ,ɻ);}void ɫ(){if(!Ĺ)return;foreach(var ș
-in Ŝ)if(!ș.Closed&&ș.Enabled)ș.Enabled=false;}void Ǧ(St ɠ){ű=ɠ;Ø=0;ɾ();}void ɾ(){bool ɿ=ű==St.PreDock||ű==St.Align||ű==St.
-Creep||Ȃ();bool ʀ=ű==St.Parking||ű==St.Transit||ű==St.Stage||ű==St.Abort||ű==St.LaunchWait;if(Ŕ&&ɿ)Runtime.UpdateFrequency=
-UpdateFrequency.Update1;else if(Ċ||(Ŕ&&ʀ))Runtime.UpdateFrequency=UpdateFrequency.Update10;else Runtime.UpdateFrequency=UpdateFrequency
-.Update100;}static void ɉ(IMyTimerBlock ȷ){if(ȷ!=null&&!ȷ.Closed)ȷ.Trigger();}void Ȅ(){bool ɭ=ǧ();if(µ<å&&(ű==St.Idle||ű
-==St.Docked))Ɋ(null);if(ɭ&&!Ŀ&&ŗ.OtherConnector!=null&&ǳ(ŗ.OtherConnector.CustomData,"Connect")!=""){Ŀ=true;Save();}if(ɭ)Ŋ
-=true;if(ɭ&&ű!=St.Docked){Ǧ(St.Docked);Ľ=false;ľ=false;ɱ();}else if(!ɭ&&ű==St.Docked){ɩ();if(Č!=null&&!Č.Closed&&!Č.
-DampenersOverride){Č.DampenersOverride=true;W="Undocked by hand - dampeners ON";}else W="Undocked";Ɣ=false;Ǧ(St.Idle);}if(ɭ){ɫ();var ȵ=ŗ
-!=null?ŗ.OtherConnector:null;string ʁ=ȵ!=null?ǳ(ȵ.CustomData,"Connect"):"";bool ʂ=ʁ==""||ȑ(ʁ)==ɛ();if(ʂ){ɧ();return;}if(Ő
-&&!Ș()&&Ţ&&ţ&&î!=2&&!Ō&&!Œ&&í!=(int)MyShipConnectorStatus.Connected&&ű==St.Docked&&µ-Û>8){ŏ=true;W="Relocating "+ʁ+" -> "+
-ý;ȅ();}return;}if(ű!=St.Idle)return;if(Ë>0&&Ţ&&µ-Î<5&&!(ļ&&Ș())){double ʃ=Vector3D.Distance(Me.GetPosition(),ũ.
-Translation);if(ʃ<Ë*0.8)ľ=false;else if(ʃ>Ë&&!ľ){ľ=true;Ȑ("Leash: "+(ʃ/1000).ToString("0.0")+" km from home");return;}}if((ŋ||!Ŀ)&&
-!Ŋ&&Ţ&&ţ&&î!=2&&!Ș()&&!Ō&&!Œ&&µ-æ>5){bool ʄ=false;foreach(var ƃ in Ÿ)if(!ƃ.Closed&&ƃ.IsUnderControl)ʄ=true;if(!ʄ){Ŋ=true;
-Ȑ("Auto HOME: joined "+ü);return;}}if(Ľ)return;if(Ń&&Ā=="EMPTY"){Ľ=true;Ȑ("Auto HOME: out of ammo");return;}if(Æ>0&&ś.
-Count>0){double ʅ=0,ʆ=0;foreach(var ș in ś)if(!ș.Closed){ʅ+=ș.CurrentStoredPower;ʆ+=ș.MaxStoredPower;}if(ʆ>0&&ʅ/ʆ*100<Æ){Ľ=
-true;Ȑ("Auto HOME: battery low");return;}}if(Å>0&&ŝ.Count>0){int ʇ=0;foreach(var ș in ŝ)if(!ș.Closed&&ș.IsFunctional)ʇ++;
-double ǃ=100.0*(ŝ.Count-ʇ)/ŝ.Count;if(ǃ>=Å){Ľ=true;Ȑ("Auto HOME: damage "+ǃ.ToString("0")+"%");}}}void ɩ(){foreach(var ș in ś)
-if(!ș.Closed&&ș.ChargeMode==ChargeMode.Recharge)ș.ChargeMode=ChargeMode.Auto;Ņ=false;}void ǿ(){if(µ-á<2)return;á=µ;if(!ǧ()
-||!Ł){if(Ņ)ɩ();return;}if(ű!=St.Docked)return;double ʅ=0,ʆ=0,ʈ=0;foreach(var ș in ś)if(!ș.Closed){ʅ+=ș.CurrentStoredPower;
-ʆ+=ș.MaxStoredPower;ʈ+=ș.CurrentInput;}if(ʆ<=0)return;bool ʉ=ʅ/ʆ>=0.995;if(!Ņ){if(ʈ>0&&!ʉ){foreach(var ș in ś)if(!ș.
-Closed&&ș.ChargeMode==ChargeMode.Auto)ș.ChargeMode=ChargeMode.Recharge;Ņ=true;}}else if(ʈ<=0||ʉ)ɩ();}void ǽ(){foreach(var Ǫ in
-ǆ){if(Ǫ.ǃ||Ǫ.ƻ!=0||Ǫ.Ʃ!="Docked")continue;if(Ǫ.ƿ>Ǫ.ƾ&&µ-Ǫ.ƴ<120)continue;if(µ-Ǫ.ƶ<20)continue;Ǫ.ƶ=µ;ȓ("LAUNCH",Ǫ.Ƨ);}}
-void ɧ(){if(!ǧ()||Č==null)return;var ɤ=ŗ.OtherConnector;if(ɤ==null)return;string ʊ=ȑ(ǳ(ɤ.CustomData,"Connect"));if(ʊ==""||ʊ
-!=ɛ())return;MatrixD Ɂ=MatrixD.Transpose(ɥ(ɤ));ĥ=Vector3D.TransformNormal(Č.WorldMatrix.Forward,Ɂ);Ħ=Vector3D.
-TransformNormal(Č.WorldMatrix.Up,Ɂ);þ=ʊ;Ŧ=ŗ.EntityId;Ů=true;if(ţ&&Ţ&&µ-Î<5){ħ=Ģ;Ĩ=ģ;ĩ=Ĥ;ĺ=true;}}void ʌ(){if(!Ů||!ĺ||þ!=ɛ()||!ţ)return;
-bool ʋ=Vector3D.Distance(Ģ,ħ)>1.0||Vector3D.Dot(Vector3D.Normalize(ģ),Vector3D.Normalize(Ĩ))<0.996||Vector3D.Dot(Vector3D.
-Normalize(Ĥ),Vector3D.Normalize(ĩ))<0.996;if(!ʋ)return;Ů=false;ĺ=false;W="Dock "+ý+
-" moved - orientation will be re-learned on next dock";}bool ʍ(){if(Ů&&Ŧ!=0&&ŗ!=null&&!ŗ.Closed&&ŗ.EntityId!=Ŧ){Ů=false;ĺ=false;W=
-"Docking connector changed - old docked orientation forgotten";}return Ů&&þ==ɛ();}bool ʖ(out MatrixD ʎ,out Vector3D ʏ,out Vector3D Ƚ,out Vector3D ʐ){ʎ=MatrixD.Identity;ʏ=Vector3D.
-Zero;Ƚ=Vector3D.Zero;ʐ=Vector3D.Zero;if(!Ţ||!ţ)return false;double ƌ=Math.Max(0,Math.Min(µ-Î,2.0));ʐ=µ-Î<2?Ġ:Vector3D.Zero;Ƚ
-=Ğ;Vector3D ȼ=ĝ+ʐ*ƌ;Vector3D Ⱦ=ğ+ĝ*ƌ+ʐ*(0.5*ƌ*ƌ);Vector3D ǀ=ũ.Translation+ĝ*ƌ+ʐ*(0.5*ƌ*ƌ),Ȱ=ũ.Forward,ɔ=ũ.Up;double ʑ=Ğ.
-Length(),ɶ=ʑ*ƌ;if(ɶ>1e-6){Vector3D ț=Ğ/ʑ;ǀ=Ⱦ+ʒ(ũ.Translation-ğ,ț,ɶ);Ȱ=ʒ(Ȱ,ț,ɶ);ɔ=ʒ(ɔ,ț,ɶ);}MatrixD Ȼ=MatrixD.CreateWorld(ǀ,Ȱ,ɔ
-);Vector3D ʓ=Ȼ.Translation+Vector3D.TransformNormal(Ģ,Ȼ);Vector3D ʔ=Vector3D.Normalize(Vector3D.TransformNormal(ģ,Ȼ));
-Vector3D ʕ=Vector3D.Normalize(Vector3D.TransformNormal(Ĥ,Ȼ));ʎ=MatrixD.CreateWorld(ʓ,ʔ,ʕ);ʏ=ȼ+Vector3D.Cross(Ƚ,ʓ-Ⱦ);return true;
-}void ʗ(out MatrixD ʎ,out Vector3D ʏ,out Vector3D Ƚ){double ƌ=µ-Ó;Ƚ=ī;Vector3D Ⱦ=Ĭ+Ī*ƌ;Vector3D ʓ=ů.Translation+Ī*ƌ,Ȱ=ů.
-Forward,ɔ=ů.Up;double ʑ=ī.Length(),ɶ=ʑ*ƌ;if(ɶ>1e-6){Vector3D ț=ī/ʑ;ʓ=Ⱦ+ʒ(ů.Translation-Ĭ,ț,ɶ);Ȱ=ʒ(Ȱ,ț,ɶ);ɔ=ʒ(ɔ,ț,ɶ);}ʎ=MatrixD.
-CreateWorld(ʓ,Ȱ,ɔ);ʏ=Ī+Vector3D.Cross(ī,ʓ-Ⱦ);}void Ȇ(double ǭ){if(Č==null||Č.Closed||ŗ==null||ŗ.Closed){ȃ(
-"Lost Remote Control or connector");return;}if(ŗ.Status==MyShipConnectorStatus.Connected){ŗ.Disconnect();return;}ɨ();Vector3D ʘ=Č.GetShipVelocities().
-LinearVelocity;MatrixD ʎ=MatrixD.Identity;Vector3D ʏ=Vector3D.Zero,Ƚ=Vector3D.Zero,ʐ=Vector3D.Zero;bool ʙ=ÿ!=""&&ÿ==ɛ()&&µ-Î<2&&ʖ(out
-ʎ,out ʏ,out Ƚ,out ʐ);if(!ʙ){ʗ(out ʎ,out ʏ,out Ƚ);ʐ=Vector3D.Zero;}Vector3D ʚ=ʎ.Translation,ʛ=ʎ.Forward;double ɘ=Č.
-CubeGrid.WorldVolume.Radius;double ʜ=Math.Max(É,4*ɘ);Vector3D ʝ=ŗ.GetPosition();double ʞ=Vector3D.Dot(ʝ-ʚ,ʛ);Vector3D Ƭ=ʚ+ʛ*ʜ;ß=
-ʞ;Þ=ʟ(Č.WorldMatrix.Forward,Vector3D.TransformNormal(ĭ,ʎ),Č.WorldMatrix.Up,Vector3D.TransformNormal(Į,ʎ),true,Ƚ);if(ű==St
-.LaunchOut){double ʠ=Math.Max(2,ɘ);ʡ(Ƭ,ʏ,ʞ<ʠ?1.0:Ê,ʝ,ʘ,ʐ);if(ʞ>=ʜ-1)Ǧ(St.LaunchHold);else if(Ø>60)ȃ("Launch timed out");}
-else{ʡ(Ƭ,ʏ,2,ʝ,ʘ,ʐ);double ʢ=(ʘ-ʏ).Length();if((ʢ<1&&Ø>0.5)||Ø>3){bool ʣ=Ň||š!=null;Ɋ(ʣ?(bool?)false:true);Ǧ(St.Idle);if(Ļ){
-Ļ=false;ɯ("");Ɋ(true);W="Left the charger - heading to parking";return;}if(!Ŏ)Ű="";if(ŏ){ŏ=false;Ȑ("Relocating to "+ý);
-return;}W="Launched"+(ʙ?"":" (dead reckoning)");ɋ();}}}void Ȉ(double ǭ){if(Č==null||Č.Closed||ŗ==null||ŗ.Closed){ȃ(
-"Lost Remote Control or connector");return;}if(ŗ.Status==MyShipConnectorStatus.Connected){ɲ();return;}ɫ();ɨ();Vector3D ʘ=Č.GetShipVelocities().
-LinearVelocity;MatrixD ʎ;Vector3D ʤ,Ƚ,ʐ;if(!ʖ(out ʎ,out ʤ,out Ƚ,out ʐ)){if(µ-Ù>10){ȃ(!Ţ?"No signal from homebase '"+ü+"'":"Dock '"+ý+
-"' not found on homebase");Ɣ=true;return;}ʥ(-ʘ*N);ʦ(Vector3D.Zero);ª="Waiting for homebase signal...";return;}double ƌ=µ-Î;if(ƌ>30){ȃ(
-"Homebase signal lost");Ɣ=true;return;}Vector3D ʚ=ʎ.Translation,ʛ=ʎ.Forward;Ƥ=ʚ;ƕ=true;Vector3D ʧ=ġ+ĝ*Math.Min(ƌ,2);double ɘ=Č.CubeGrid.
-WorldVolume.Radius;double ʨ=Ï+ɘ+5;double ʩ=Math.Max(3,1.2*ɘ);double ʪ=Math.Max(Ð,ʩ+10);Vector3D ʫ=ʚ+ʛ*ʪ;Vector3D ʬ=ʚ+ʛ*ʩ;Vector3D ʝ
-=ŗ.GetPosition();double ʭ=(ʘ-ʤ).Length();Vector3D ʮ=ʝ-ʚ;à=(ʮ-ʛ*Vector3D.Dot(ʮ,ʛ)).Length();ß=ʮ.Length();ŭ.Clear();Ę.Clear
-();ŭ.Add(ʧ);Ę.Add(ʨ);for(int Ǟ=0;Ǟ<Ŭ.Count;Ǟ++){ŭ.Add(Ŭ[Ǟ]);Ę.Add(ė[Ǟ]+ɘ+20);}Vector3D ʰ=ű==St.Transit?ʯ(ʝ,ʚ,ʛ,ʫ,ʪ,ŭ,Ę):ʫ
-;if(ű==St.Transit)ʱ(ʝ,ʘ,ʰ,ʚ);string ʳ=ű+"|"+ʲ+"|"+W;if(ʳ!=ĉ){ĉ=ʳ;double ɶ=Vector3D.Dot(ʝ-ʚ,ʛ);ʴ(ű+(ʲ!=""?": "+ʲ:"")+
-"  h="+ɶ.ToString("0")+" side="+à.ToString("0")+(ű==St.Transit?" plane="+ê.ToString("0"):"")+" rocks="+Ŭ.Count+(ʍ()?"":
-" (orient: connector->dock)"));if(W!=""&&!W.StartsWith("Recall")&&!W.StartsWith("Manual"))ʴ("   "+W);}if(ű!=St.Transit)ʲ="";Vector3D ʵ=ʰ-ʝ;bool ʶ=ű
-==St.Transit&&Vector3D.Distance(ʝ,ʫ)>Ç&&ʵ.LengthSquared()>100;if(ʶ)ʟ(Č.WorldMatrix.Forward,Vector3D.Normalize(ʵ),Vector3D.
-Zero,Vector3D.Zero,false,Ƚ);else Þ=ʷ(ʎ,Ƚ);if(ƌ>2){ʥ((ʤ-ʘ)*N);ª="Homebase signal weak - holding";return;}if(î==2){ʥ((ʤ-ʘ)*N);
-ʦ(Ƚ);ª="Dock "+ý+": facing unknown at homebase - holding. Set DHC Face= on that connector";ʲ="";return;}if(í==(int)
-MyShipConnectorStatus.Connected&&ű!=St.Transit){ʡ(ʫ,ʤ,10,ʝ,ʘ,ʐ);ª="Dock occupied - waiting at staging point";return;}if(ű!=St.Creep){float ʸ=
-0;foreach(var ȷ in Ř)if(!ȷ.Closed&&ȷ.ThrustOverridePercentage>ʸ)ʸ=ȷ.ThrustOverridePercentage;if(ʸ>=0.9f&&ʭ<0.3)Ú+=ǭ;else
-Ú=0;if(Ú>3){Ú=0;if(ű==St.Transit){ȃ("Blocked - full thrust but not moving (touching something?)");Ɣ=true;return;}if(ű==St
-.Abort){ȃ("Blocked while backing out to staging");return;}ɮ("Blocked - full thrust but not moving");return;}}switch(ű){
-case St.Transit:if(µ<ë){ʡ(ʝ,Vector3D.Zero,0,ʝ,ʘ,Vector3D.Zero);ª="Rock ahead - braking";}else ʡ(ʰ,ʤ,Ã,ʝ,ʘ,ʐ);if(Vector3D.
-Distance(ʝ,ʫ)<5&&ʭ<5)Ǧ(St.Stage);break;case St.Stage:ʡ(ʫ,ʤ,5,ʝ,ʘ,ʐ);if(Vector3D.Distance(ʝ,ʫ)<3&&Þ<MathHelper.ToRadians(3)&&ʹ(Ƚ)
-<0.05&&ʭ<1){string ʻ=ʺ(ʝ,ʚ);if(ʻ!=""){ȉ(ʻ);break;}if(ʼ(ʝ,ʬ)){Ø-=ǭ;ª="Drone in the drop column - waiting";break;}Vector3D
-ɹ=Č.GetNaturalGravity()+Č.GetArtificialGravity();double ʽ=ɹ.LengthSquared()>0.25?ɷ(-Vector3D.Normalize(ɹ),ɹ.Length()):9;
-if(ʽ<1.2){ȃ("Dock "+ý+": not enough thrust to hold this pose in gravity ("+ʽ.ToString("0.0")+"x weight)");break;}Ǧ(St.
-PreDock);}else if(Ø>45)ȉ("Could not turn to docking orientation");break;case St.PreDock:ʡ(ʬ,ʤ,10,ʝ,ʘ,ʐ);if(Vector3D.Distance(ʝ,
-ʬ)<0.5&&ʭ<0.5)Ǧ(St.Align);else if(Ø>60)ɮ("Could not reach pre-dock point");break;case St.Align:ʡ(ʬ,ʤ,2,ʝ,ʘ,ʐ);if(Þ<
-MathHelper.ToRadians(2)&&ʹ(Ƚ)<0.05){Ü=double.MaxValue;Ý=0;ò=0;Ǧ(St.Creep);}else if(Ø>30)ɮ("Could not align");break;case St.Creep:
-if(Þ>MathHelper.ToRadians(5)){Ǧ(St.Align);break;}if(à>È&&ŗ.Status!=MyShipConnectorStatus.Connectable){ɮ("Drifted "+à.
-ToString("0.00")+" m off the lane");break;}if(ŗ.Status==MyShipConnectorStatus.Connectable){ʡ(ʝ,ʤ,0,ʝ,ʘ,ʐ);if(++ò>=P)ŗ.Connect();
-}else{ò=0;ʡ(ʚ,ʤ,Ä,ʝ,ʘ,ʐ);}double ɂ=Vector3D.Distance(ʝ,ʚ);if(ɂ<Ü-0.05){Ü=ɂ;Ý=0;}else Ý+=ǭ;if(Ý>5)ɮ(
-"No progress on final approach");break;case St.Abort:ʡ(ʫ,ʤ,10,ʝ,ʘ,ʐ);break;}}double ʹ(Vector3D ʾ)=>(Č.GetShipVelocities().AngularVelocity-ʾ).Length();
-double ʷ(MatrixD ʎ,Vector3D Ƚ){if(ʍ())return ʟ(Č.WorldMatrix.Forward,Vector3D.TransformNormal(ĥ,ʎ),Č.WorldMatrix.Up,Vector3D.
-TransformNormal(Ħ,ʎ),true,Ƚ);return ʟ(ŗ.WorldMatrix.Forward,-ʎ.Forward,Vector3D.Zero,Vector3D.Zero,false,Ƚ);}bool ɬ=false;string ʲ="";
-Vector3D ʯ(Vector3D ʝ,Vector3D ʚ,Vector3D Ȱ,Vector3D ʫ,double ʪ,List<Vector3D>ʿ,List<double>ˀ){Vector3D ʢ=ʝ-ʚ;double ˁ=Vector3D.
-Dot(ʢ,Ȱ);Vector3D ˆ=ʢ-Ȱ*ˁ;double ˇ=ˆ.Length();Vector3D ˈ=ˇ>0.01?ˆ/ˇ:Vector3D.Zero;double ˉ=ʪ;var ˊ=new bool[ʿ.Count];for(
-int Ǟ=0;Ǟ<ʿ.Count;Ǟ++)if((ʫ-ʿ[Ǟ]).LengthSquared()<ˀ[Ǟ]*ˀ[Ǟ]){ˊ[Ǟ]=true;ˉ=Math.Max(ˉ,Vector3D.Dot(ʿ[Ǟ]-ʚ,Ȱ)+ˀ[Ǟ]+5);}ê=ˉ;if(
-ˁ>0&&ˇ<ˁ*0.45&&ˁ>=ˉ-15){ʲ="On axis - closing to staging";ɬ=true;return ʫ;}if(ˁ>0&&ˇ<ˁ*0.45&&ˁ<=ˉ+5){ʲ=
-"On axis - closing to staging";ɬ=true;return ʫ;}if(ɬ&&ˁ<ˉ-15)ɬ=false;if(!ɬ&&ˁ>=ˉ-5)ɬ=true;Vector3D ˋ;if(ɬ){ˋ=ˇ>5?ʚ+Ȱ*Math.Max(ˉ,Math.Min(ˁ,ˉ+50)):ʫ;ʲ=
-ˇ>5?"Lining up in front of dock":"On axis - closing to staging";}else{double ˌ=ˉ-ˁ;double ˍ=ˇ<=ʪ?ˇ:Math.Max(ʪ,ˇ-ˌ);ˋ=ʚ+Ȱ*
-ˉ+ˈ*ˍ;ʲ="Moving out in front of dock";}for(int Ǟ=0;Ǟ<ʿ.Count;Ǟ++){Vector3D ȯ=ʝ-ʿ[Ǟ];double ˎ=ȯ.Length();if(ˎ>=ˀ[Ǟ]||ˎ<1)
-continue;if(ˊ[Ǟ]&&ˁ>0&&!ɬ){ʲ="Climbing out in front of dock";return ʝ+Ȱ*Math.Max(10,ˉ-ˁ);}if(!ˊ[Ǟ]||ˁ<=0){ʲ=Ǟ==0?
-"Getting clear of homebase":"Getting clear of asteroid";return ʿ[Ǟ]+ȯ/ˎ*(ˀ[Ǟ]+10);}}return ˏ(ʝ,ˋ,ʿ,ˀ,ɬ?ˊ:null);}Vector3D ˏ(Vector3D ʓ,Vector3D ɠ,
-List<Vector3D>ʿ,List<double>ˀ,bool[]ː){Vector3D ˑ=ɠ-ʓ;double ˠ=ˑ.LengthSquared();int ˡ=-1;double ˢ=2;for(int Ǟ=0;Ǟ<ʿ.Count;Ǟ
-++){if(ː!=null&&ː[Ǟ])continue;double ȷ=ˠ>0?MathHelper.Clamp(Vector3D.Dot(ʿ[Ǟ]-ʓ,ˑ)/ˠ,0.0,1.0):0;if((ʓ+ˑ*ȷ-ʿ[Ǟ]).
-LengthSquared()<ˀ[Ǟ]*ˀ[Ǟ]&&ȷ<ˢ){ˢ=ȷ;ˡ=Ǟ;}}if(ˡ<0)return ɠ;if(ˡ>0)ʲ="Routing around asteroid";Vector3D ƃ=ʿ[ˡ];double ʨ=ˀ[ˡ];Vector3D ȯ
-=ʓ-ƃ;double ˎ=ȯ.Length();Vector3D ˣ=ȯ/ˎ,ˤ=Vector3D.Normalize(ɠ-ƃ);Vector3D ˬ=ˤ-ˣ*Vector3D.Dot(ˤ,ˣ);if(ˬ.LengthSquared()<
-1e-6)ˬ=Vector3D.CalculatePerpendicularVector(ˣ);ˬ.Normalize();return ƃ+(ˣ*Math.Cos(0.5)+ˬ*Math.Sin(0.5))*(ʨ*1.15);}string ʺ(
-Vector3D ʝ,Vector3D ƨ){double ʃ=Vector3D.Distance(ʝ,ƨ);foreach(var ˮ in ž){if(ˮ.Closed||!ˮ.IsFunctional||!ˮ.CanScan(ƨ))continue;
-var Ͱ=ˮ.Raycast(ƨ);if(Ͱ.IsEmpty()||!Ͱ.HitPosition.HasValue)return"";double ͱ=Vector3D.Distance(ʝ,Ͱ.HitPosition.Value);if(Ͱ.
-Type==MyDetectedEntityType.Asteroid&&ͱ<ʃ-3)return"Lane blocked: rock "+ͱ.ToString("0")+" m along the way to the dock";return
-"";}return"";}void ʴ(string ȷ){ƀ.Add("+"+(µ-Ù).ToString("0")+"s "+ȷ);if(ƀ.Count>10)ƀ.RemoveAt(0);}void ʱ(Vector3D ʝ,
-Vector3D ʘ,Vector3D ˋ,Vector3D ƨ){if(ž.Count==0)return;õ=(õ+1)%3;double Ƅ=ʘ.Length();double Ͳ=Ƅ*Ƅ/(2*Math.Max(ã,0.1));Vector3D ͳ
-;double ʹ;if(õ==0){if(Ƅ<2)return;ͳ=ʘ/Ƅ;ʹ=MathHelper.Clamp(Ͳ*1.5+100,150,3000);}else{Vector3D Ͷ=(õ==1?ˋ:ƨ)-ʝ;double ͷ=Ͷ.
-Length();if(ͷ<20)return;ͳ=Ͷ/ͷ;ʹ=Math.Min(ͷ,3000);}Vector3D ͺ=ʝ+ͳ*ʹ;foreach(var ˮ in ž){if(ˮ.Closed||!ˮ.IsFunctional||!ˮ.
-CanScan(ͺ))continue;var Ͱ=ˮ.Raycast(ͺ);if(Ͱ.IsEmpty()||Ͱ.Type!=MyDetectedEntityType.Asteroid)return;if(!ſ.Contains(Ͱ.EntityId))
-{var ͻ=Ͱ.BoundingBox;ſ.Add(Ͱ.EntityId);Ŭ.Add(ͻ.Center);ė.Add(ͻ.HalfExtents.Length());if(ſ.Count>8){ſ.RemoveAt(0);Ŭ.
-RemoveAt(0);ė.RemoveAt(0);}W="Asteroid spotted ("+(ͻ.HalfExtents.Length()/1000).ToString("0.0")+" km) - routing around it";}if(õ
-==0&&Ͱ.HitPosition.HasValue&&Vector3D.Distance(ʝ,Ͱ.HitPosition.Value)<Ͳ+40)ë=µ+1;return;}}void ʡ(Vector3D Ƭ,Vector3D ͼ,
-double ͽ,Vector3D ʝ,Vector3D ʘ,Vector3D Ά){Έ(ref Ƭ,ref ͽ,ʝ,ʘ,ͼ);Vector3D Ͷ=Ƭ-ʝ;double ɂ=Ͷ.Length();double ɠ=0;if(ɂ>0.02)ɠ=Math
-.Min(ͽ,Math.Min(Math.Sqrt(2*ã*ɂ)*0.8,2*ɂ));Vector3D Ή=ͼ+(ɂ>0.02?Ͷ/ɂ*ɠ:Vector3D.Zero);ʥ((Ή-ʘ)*N+Ά);}void ʥ(Vector3D ȍ){
-Vector3D Ί=(ȍ-Č.GetNaturalGravity())*â;MatrixD ʑ=Č.WorldMatrix;for(int Ǟ=0;Ǟ<6;Ǟ++){double Ό=Vector3D.Dot(Ί,ʑ.GetDirectionVector
-((Base6Directions.Direction)Ǟ));float Ύ=(Ό>0&&Ų[Ǟ]>0)?(float)Math.Min(1.0,Ό/Ų[Ǟ]):0f;foreach(var ȷ in ř[Ǟ])if(!ȷ.Closed)ȷ
-.ThrustOverridePercentage=Ύ;}}void ɨ(){â=Č.CalculateShipMass().PhysicalMass;if(â<=0)â=1;double Ώ=double.MaxValue;for(int
-Ǟ=0;Ǟ<6;Ǟ++){double ɠ=0;foreach(var ȷ in ř[Ǟ])if(!ȷ.Closed&&ȷ.IsFunctional)ɠ+=ȷ.MaxEffectiveThrust;Ų[Ǟ]=ɠ;Ώ=Math.Min(Ώ,ɠ/
-â);}ã=Math.Max(0.05,Ώ*M);}double ʟ(Vector3D ΐ,Vector3D Α,Vector3D Β,Vector3D Γ,bool Δ,Vector3D ʾ){double Ε=MathHelper.
-Clamp(Vector3D.Dot(ΐ,Α),-1.0,1.0);double Ζ=Math.Acos(Ε),Η=0;Vector3D Θ=Vector3D.Cross(ΐ,Α);double Ι=Θ.Length();Vector3D ʑ=
-Vector3D.Zero;if(Ι>1e-6)ʑ=Θ/Ι*Math.Min(Ζ*K,L);else if(Ε<0)ʑ=Vector3D.CalculatePerpendicularVector(ΐ)*L;if(Δ){Vector3D ȍ=Β-Α*
-Vector3D.Dot(Β,Α);Vector3D ș=Γ-Α*Vector3D.Dot(Γ,Α);if(ȍ.LengthSquared()>1e-6&&ș.LengthSquared()>1e-6){ȍ.Normalize();ș.Normalize(
-);double Κ=Math.Atan2(Vector3D.Dot(Vector3D.Cross(ȍ,ș),Α),Vector3D.Dot(ȍ,ș));Η=Math.Abs(Κ);if(Ζ<0.5)ʑ+=Α*MathHelper.Clamp
-(Κ*K,-L,L);}}ʦ(ʑ+ʾ);return Math.Max(Ζ,Η);}void ʦ(Vector3D ʑ){foreach(var ɴ in Ś){if(ɴ.Closed)continue;Vector3D Λ=Vector3D
-.TransformNormal(ʑ,MatrixD.Transpose(ɴ.WorldMatrix));ɴ.SetValueFloat("Pitch",(float)(Λ.X*S.X*O));ɴ.SetValueFloat("Yaw",(
-float)(Λ.Y*S.Y*O));ɴ.SetValueFloat("Roll",(float)(Λ.Z*S.Z*O));ɴ.GyroOverride=true;}}static Vector3D ʒ(Vector3D Ƅ,Vector3D ț,
-double ɶ){double ƃ=Math.Cos(ɶ),ɠ=Math.Sin(ɶ);return Ƅ*ƃ+Vector3D.Cross(ț,Ƅ)*ɠ+ț*Vector3D.Dot(ț,Ƅ)*(1-ƃ);}void Ǯ(){while(ŕ.
-HasPendingMessage){var Μ=ŕ.AcceptMessage();if(!Ŕ||Μ.Source==IGC.Me)continue;if(!(Μ.Data is MyTuple<MyTuple<string,string,MatrixD,Vector3D
+,MyTuple<double,string>>>,MyTuple<double,double>>(ə,ɘ.Center,ɘ.Radius,Ŗ.ToImmutableArray(),new MyTuple<double,double>(ɖ,ɗ
+)));}bool Ȏ()=>Ŵ==St.Transit||Ŵ==St.Stage||Ŵ==St.PreDock||Ŵ==St.Align||Ŵ==St.Creep||Ŵ==St.Abort;bool ȏ()=>Ŵ==St.LaunchOut
+||Ŵ==St.LaunchHold;bool Ǭ()=>Ś!=null&&!Ś.Closed&&Ś.Status==MyShipConnectorStatus.Connected;void Ȝ(){if(ȏ()||Ŵ==St.
+LaunchWait){º="Already launching";return;}ľ=false;if(ŏ){º="Can't launch: still attached to the homebase";return;}if(ŕ||ø==1){º=
+"Can't launch - preflight "+Ƅ[ø]+": "+(Ė.Count>0?Ė[0]:"");ɚ(ţ);return;}ő=false;if(Ŵ==St.Parking){ɛ(!(Ŋ||Ť!=null));ǫ(St.Idle);}if(Ȏ()){ɛ(false);º=
+"LAUNCH: HOME cancelled";ǫ(St.Idle);ɜ();return;}ǧ(false);if(Ą!=""){º="Can't launch: "+Ą.Split('\n')[0];ɚ(ţ);return;}if(!Ǭ()){º=
+"LAUNCH while undocked - AI handover";ɜ();return;}ɝ();double ɟ=ò*ɞ();if(ɟ>0.05){Ø=Á+ɟ;º="LAUNCH queued: slot "+(ò+1)+" of "+ó;ǫ(St.LaunchWait);return;}Ȓ();}
+double ɞ()=>ĺ?Ï:(Ô>=0?Ô:3);double ɠ()=>Ļ?Ð:(Õ>=0?Õ:30);void ɝ(){ò=0;ó=1;if(!ť||Á-Ñ>5||ŭ.Count==0)return;var ɡ=new List<string>
+();var ɢ=new List<string>();var ɣ=new List<List<int>>();for(int ǣ=0;ǣ<ŭ.Count;ǣ++){string ɤ=ĕ[ǣ]!=""?"g:"+ĕ[ǣ]:"d:"+ŭ[ǣ];
+int ɥ=ɡ.IndexOf(ɤ);if(ɥ<0){ɡ.Add(ɤ);ɢ.Add(ŭ[ǣ]);ɣ.Add(new List<int>());ɥ=ɡ.Count-1;}else if(ȷ(ŭ[ǣ],ɢ[ɥ])<0)ɢ[ɥ]=ŭ[ǣ];ɣ[ɥ].
+Add(ǣ);}var ɦ=new List<int>();for(int ɥ=0;ɥ<ɡ.Count;ɥ++)ɦ.Add(ɥ);ɦ.Sort((ɧ,ɨ)=>ȷ(ɢ[ɧ],ɢ[ɨ]));double ɩ=ď!=null?ď.CubeGrid.
+WorldVolume.Radius:5;double ǈ=2*ɩ+ɠ();double ɪ=ǈ*ǈ;var ɫ=new int[ɡ.Count];string ɭ=ɬ();int ɮ=0,ɯ=0;for(int Ț=0;Ț<ɦ.Count;Ț++){int ɰ
+=ɦ[Ț],ɱ=0;while(true){bool ɲ=false;for(int Ȧ=0;Ȧ<Ț&&!ɲ;Ȧ++){int ɳ=ɦ[Ȧ];if(ɫ[ɳ]!=ɱ)continue;foreach(int ǣ in ɣ[ɰ]){foreach
+(int ɴ in ɣ[ɳ])if((Ů[ǣ]-Ů[ɴ]).LengthSquared()<ɪ){ɲ=true;break;}if(ɲ)break;}}if(!ɲ)break;ɱ++;}ɫ[ɰ]=ɱ;if(ɱ>ɯ)ɯ=ɱ;foreach(
+int ǣ in ɣ[ɰ])if(ŭ[ǣ]==ɭ)ɮ=ɱ;}ò=ɮ;ó=ɯ+1;}void Ȓ(){if(!Ǭ()){º="Launch cancelled - not docked";ǫ(St.Idle);return;}var ɵ=Ś.
+OtherConnector;if(ɵ==null){º="Can't launch: dock connector not readable";return;}MatrixD ɷ=ɶ(ɵ);Ų=ɷ;var ɐ=ď.GetShipVelocities();ĭ=ɐ.
+LinearVelocity;Į=ɐ.AngularVelocity;į=ď.CenterOfMass;Ö=Á;MatrixD ɒ=MatrixD.Transpose(ɷ);İ=Vector3D.TransformNormal(ď.WorldMatrix.
+Forward,ɒ);ı=Vector3D.TransformNormal(ď.WorldMatrix.Up,ɒ);Ă=Ȟ(Ȁ(ɵ.CustomData,"Connect"));ɸ();foreach(var Ȳ in ś)if(!Ȳ.Closed)Ȳ.
+Enabled=true;ɹ();for(int ǣ=0;ǣ<6;ǣ++)if(ŵ[ǣ]<=0){Ȑ("No thrust toward "+(Base6Directions.Direction)ǣ+" - can't launch safely");
+return;}var ȧ=ď as IMyRemoteControl;if(ȧ!=null)ȧ.SetAutoPilotEnabled(false);ď.DampenersOverride=false;ɺ();Ś.Disconnect();º=
+"Launching";ǫ(St.LaunchOut);}void ȝ(string ƭ){if(Ȏ()&&Ŵ!=St.Abort){º="Already homing";return;}ő=true;if(Ǭ()){ǫ(St.Docked);º=
+"Already docked";return;}if(ŏ){º="Can't home: still attached to the homebase";return;}if(ǽ()){ɻ("No homebase yet (Homedest=auto)");
+return;}if(ȥ()&&ų==""){ɻ("Reserve: no dock assigned");return;}if(ŕ){º="Can't home - NONFUNCTIONAL: "+(Ė.Count>0?Ė[0]:"");ɚ(ţ);
+return;}ǧ(false);if(Ą!=""){º="Can't home: "+Ą.Split('\n')[0];ɚ(ţ);return;}if(Ǭ()){ǫ(St.Docked);º="Already docked";return;}
+foreach(var Ȳ in ś)if(!Ȳ.Closed)Ȳ.Enabled=true;ɹ();for(int ǣ=0;ǣ<6;ǣ++)if(ŵ[ǣ]<=0){Ȑ("No thrust toward "+(Base6Directions.
+Direction)ǣ+" - can't dock safely");return;}var ȧ=ď as IMyRemoteControl;if(ȧ!=null)ȧ.SetAutoPilotEnabled(false);ď.
+DampenersOverride=false;ɼ();ô=0;Ü=Á;º=ƭ;ɽ=false;Ɨ=true;Ɩ=false;Ɲ=-1;ơ=0;ƃ.Clear();Č="";ǫ(St.Transit);ɚ(š);}void Ș(string ƭ){Ɨ=false;bool
+ɾ=Ǭ();ɛ(ɾ?(bool?)null:true);º=ƭ;ǫ(ɾ?St.Docked:St.Idle);}void Ȑ(string ƭ){Ɨ=false;ɛ(true);º="FAILED: "+ƭ;ǫ(St.Idle);ɚ(ţ);}
+void Ȗ(string ƭ){Ɨ=false;º="ABORT: "+ƭ+" - holding at staging point";ǫ(St.Abort);ɚ(ţ);}void ɿ(string ƭ){ô++;if(ô>U){Ȗ(
+"Docking failed ("+ƭ+")");return;}º=ƭ+" - retry "+ô+"/"+U;Ý=0;ǫ(St.Stage);}string ɬ()=>ȥ()&&ų!=""?Ȟ(ų):Ȟ(Ā);void ʀ(string Ƈ){if(Ȟ(Ƈ)==Ȟ(ų)
+)return;ų=Ƈ;Ŧ=false;}bool ʁ()=>ť&&Ġ.LengthSquared()<0.01&&ġ.LengthSquared()<1e-6;void ʃ(){ɛ(ʁ());ŀ=false;Ł=false;ʂ();ɸ();
+º="Docked";Ɯ=-1;Ɩ=false;Ɲ=-1;ǫ(St.Docked);ɚ(Ţ);}void ɛ(bool?ʄ){var ȹ=ď as IMyRemoteControl;if(ȹ!=null&&!ȹ.Closed&&Ŵ==St.
+Parking)ȹ.SetAutoPilotEnabled(false);foreach(var Ȳ in ś)if(!Ȳ.Closed)Ȳ.ThrustOverridePercentage=0f;foreach(var ʅ in ŝ){if(ʅ.
+Closed)continue;ʅ.SetValueFloat("Pitch",0f);ʅ.SetValueFloat("Yaw",0f);ʅ.SetValueFloat("Roll",0f);ʅ.GyroOverride=false;}if(ʄ.
+HasValue&&ď!=null&&!ď.Closed)ď.DampenersOverride=ʄ.Value;}double ʈ(Vector3D ʆ,double ʅ){double ǅ=0;foreach(var ʇ in ś)if(!ʇ.
+Closed&&ʇ.IsFunctional)ǅ+=ʇ.MaxEffectiveThrust*Math.Max(0,Vector3D.Dot(ʇ.WorldMatrix.Backward,ʆ));return ǅ/(Math.Max(1,ď.
+CalculateShipMass().PhysicalMass)*ʅ);}Vector3D ʎ(){var ʉ=new Vector3D(9,9,9);if(ď==null||ď.Closed||Ś==null||Ś.Closed)return ʉ;Vector3D ʊ=
+ď.GetNaturalGravity()+ď.GetArtificialGravity();if(ʊ.LengthSquared()<=0.25)return ʉ;double ʅ=ʊ.Length();MatrixD Ɍ=ď.
+WorldMatrix;Vector3D ɂ=Ś.WorldMatrix.Forward;double ʋ=Math.Min(Math.Min(ʈ(Ɍ.Forward,ʅ),ʈ(Ɍ.Backward,ʅ)),Math.Min(ʈ(Ɍ.Left,ʅ),ʈ(Ɍ.
+Right,ʅ)));double ʆ=ʈ(-ɂ,ʅ),ʌ=ʈ(ɂ,ʅ);double ʍ=Math.Abs(Vector3D.Dot(ɂ,Ɍ.Up))<0.5?ʈ(Ɍ.Up,ʅ):ʋ;if(Vector3D.Dot(ɂ,Ɍ.Up)>0.5)ʆ=
+Math.Min(ʆ,ʋ);if(Vector3D.Dot(ɂ,Ɍ.Up)<-0.5)ʌ=Math.Min(ʌ,ʋ);return new Vector3D(ʆ,ʍ,ʌ);}void ɼ(){if(!ļ)return;foreach(var Ȧ
+in ş)if(!Ȧ.Closed&&Ȧ.Enabled)Ȧ.Enabled=false;}void ǫ(St ɱ){Ŵ=ɱ;Û=0;ʏ();}void ʏ(){bool ʐ=Ŵ==St.PreDock||Ŵ==St.Align||Ŵ==St.
+Creep||ȏ();bool ʑ=Ŵ==St.Parking||Ŵ==St.Transit||Ŵ==St.Stage||Ŵ==St.Abort||Ŵ==St.LaunchWait;if(ŗ&&ʐ)Runtime.UpdateFrequency=
+UpdateFrequency.Update1;else if(č||(ŗ&&ʑ))Runtime.UpdateFrequency=UpdateFrequency.Update10;else Runtime.UpdateFrequency=UpdateFrequency
+.Update100;}static void ɚ(IMyTimerBlock Ȳ){if(Ȳ!=null&&!Ȳ.Closed)Ȳ.Trigger();}void ȑ(){bool ɾ=Ǭ();if(Á<è&&(Ŵ==St.Idle||Ŵ
+==St.Docked))ɛ(null);if(ɾ&&!ł&&Ś.OtherConnector!=null&&Ȁ(Ś.OtherConnector.CustomData,"Connect")!=""){ł=true;Save();}if(ɾ)ō
+=true;if(ɾ&&Ŵ!=St.Docked){ǫ(St.Docked);ŀ=false;Ł=false;ʂ();}else if(!ɾ&&Ŵ==St.Docked){ɺ();if(ď!=null&&!ď.Closed&&!ď.
+DampenersOverride){ď.DampenersOverride=true;º="Undocked by hand - dampeners ON";}else º="Undocked";Ɨ=false;ǫ(St.Idle);}if(ɾ){ɼ();var ɇ=Ś
+!=null?Ś.OtherConnector:null;string ʒ=ɇ!=null?Ȁ(ɇ.CustomData,"Connect"):"";bool ʓ=ʒ==""||Ȟ(ʒ)==ɬ();if(ʓ){ɸ();return;}if(œ
+&&!ȥ()&&ť&&Ŧ&&ñ!=2&&!ŏ&&!ŕ&&ð!=(int)MyShipConnectorStatus.Connected&&Ŵ==St.Docked&&Á-Þ>8){Œ=true;º="Relocating "+ʒ+" -> "+
+Ā;Ȓ();}return;}if(Ŵ!=St.Idle)return;if(Î>0&&ť&&Á-Ñ<5&&!(Ŀ&&ȥ())){double ʔ=Vector3D.Distance(Me.GetPosition(),Ŭ.
+Translation);if(ʔ<Î*0.8)Ł=false;else if(ʔ>Î&&!Ł){Ł=true;ȝ("Leash: "+(ʔ/1000).ToString("0.0")+" km from home");return;}}if((Ŏ||!ł)&&
+!ō&&ť&&Ŧ&&ñ!=2&&!ȥ()&&!ŏ&&!ŕ&&Á-é>5){bool ʕ=false;foreach(var Ɔ in Ż)if(!Ɔ.Closed&&Ɔ.IsUnderControl)ʕ=true;if(!ʕ){ō=true;
+ȝ("Auto HOME: joined "+ÿ);return;}}if(ŀ)return;if(ņ&&ă=="EMPTY"){ŀ=true;ȝ("Auto HOME: out of ammo");return;}if(É>0&&Ş.
+Count>0){double ʖ=0,ʗ=0;foreach(var Ȧ in Ş)if(!Ȧ.Closed){ʖ+=Ȧ.CurrentStoredPower;ʗ+=Ȧ.MaxStoredPower;}if(ʗ>0&&ʖ/ʗ*100<É){ŀ=
+true;ȝ("Auto HOME: battery low");return;}}if(È>0&&Š.Count>0){int ʘ=0;foreach(var Ȧ in Š)if(!Ȧ.Closed&&Ȧ.IsFunctional)ʘ++;
+double Ǉ=100.0*(Š.Count-ʘ)/Š.Count;if(Ǉ>=È){ŀ=true;ȝ("Auto HOME: damage "+Ǉ.ToString("0")+"%");}}}void ɺ(){foreach(var Ȧ in Ş)
+if(!Ȧ.Closed&&Ȧ.ChargeMode==ChargeMode.Recharge)Ȧ.ChargeMode=ChargeMode.Auto;ň=false;}void Ȍ(){if(Á-ä<2)return;ä=Á;if(!Ǭ()
+||!ń){if(ň)ɺ();return;}if(Ŵ!=St.Docked)return;double ʖ=0,ʗ=0,ʙ=0;foreach(var Ȧ in Ş)if(!Ȧ.Closed){ʖ+=Ȧ.CurrentStoredPower;
+ʗ+=Ȧ.MaxStoredPower;ʙ+=Ȧ.CurrentInput;}if(ʗ<=0)return;bool ʚ=ʖ/ʗ>=0.995;if(!ň){if(ʙ>0&&!ʚ){foreach(var Ȧ in Ş)if(!Ȧ.
+Closed&&Ȧ.ChargeMode==ChargeMode.Auto)Ȧ.ChargeMode=ChargeMode.Recharge;ň=true;}}else if(ʙ<=0||ʚ)ɺ();}void Ȋ(){foreach(var ǯ in
+ǋ){if(ǯ.Ǉ||ǯ.ƾ!=0||ǯ.Ƭ!="Docked")continue;if(ǯ.ǃ>ǯ.ǂ&&Á-ǯ.Ʒ<120)continue;if(Á-ǯ.ƹ<20)continue;ǯ.ƹ=Á;Ƞ("LAUNCH",ǯ.ƪ);}}
+void ɸ(){if(!Ǭ()||ď==null)return;var ɵ=Ś.OtherConnector;if(ɵ==null)return;string ʛ=Ȟ(Ȁ(ɵ.CustomData,"Connect"));if(ʛ==""||ʛ
+!=ɬ())return;MatrixD ɒ=MatrixD.Transpose(ɶ(ɵ));Ĩ=Vector3D.TransformNormal(ď.WorldMatrix.Forward,ɒ);ĩ=Vector3D.
+TransformNormal(ď.WorldMatrix.Up,ɒ);ā=ʛ;ũ=Ś.EntityId;ű=true;if(Ŧ&&ť&&Á-Ñ<5){Ī=ĥ;ī=Ħ;Ĭ=ħ;Ľ=true;}}void ʝ(){if(!ű||!Ľ||ā!=ɬ()||!Ŧ)return;
+bool ʜ=Vector3D.Distance(ĥ,Ī)>1.0||Vector3D.Dot(Vector3D.Normalize(Ħ),Vector3D.Normalize(ī))<0.996||Vector3D.Dot(Vector3D.
+Normalize(ħ),Vector3D.Normalize(Ĭ))<0.996;if(!ʜ)return;ű=false;Ľ=false;º="Dock "+Ā+
+" moved - orientation will be re-learned on next dock";}bool ʞ(){if(ű&&ũ!=0&&Ś!=null&&!Ś.Closed&&Ś.EntityId!=ũ){ű=false;Ľ=false;º=
+"Docking connector changed - old docked orientation forgotten";}return ű&&ā==ɬ();}bool ʧ(out MatrixD ʟ,out Vector3D ʠ,out Vector3D Ɏ,out Vector3D ʡ){ʟ=MatrixD.Identity;ʠ=Vector3D.
+Zero;Ɏ=Vector3D.Zero;ʡ=Vector3D.Zero;if(!ť||!Ŧ)return false;double Ə=Math.Max(0,Math.Min(Á-Ñ,2.0));ʡ=Á-Ñ<2?ģ:Vector3D.Zero;Ɏ
+=ġ;Vector3D ɍ=Ġ+ʡ*Ə;Vector3D ɏ=Ģ+Ġ*Ə+ʡ*(0.5*Ə*Ə);Vector3D Ǆ=Ŭ.Translation+Ġ*Ə+ʡ*(0.5*Ə*Ə),ɂ=Ŭ.Forward,ɥ=Ŭ.Up;double ʢ=ġ.
+Length(),ʇ=ʢ*Ə;if(ʇ>1e-6){Vector3D Ȩ=ġ/ʢ;Ǆ=ɏ+ʣ(Ŭ.Translation-Ģ,Ȩ,ʇ);ɂ=ʣ(ɂ,Ȩ,ʇ);ɥ=ʣ(ɥ,Ȩ,ʇ);}MatrixD Ɍ=MatrixD.CreateWorld(Ǆ,ɂ,ɥ
+);Vector3D ʤ=Ɍ.Translation+Vector3D.TransformNormal(ĥ,Ɍ);Vector3D ʥ=Vector3D.Normalize(Vector3D.TransformNormal(Ħ,Ɍ));
+Vector3D ʦ=Vector3D.Normalize(Vector3D.TransformNormal(ħ,Ɍ));ʟ=MatrixD.CreateWorld(ʤ,ʥ,ʦ);ʠ=ɍ+Vector3D.Cross(Ɏ,ʤ-ɏ);return true;
+}void ʨ(out MatrixD ʟ,out Vector3D ʠ,out Vector3D Ɏ){double Ə=Á-Ö;Ɏ=Į;Vector3D ɏ=į+ĭ*Ə;Vector3D ʤ=Ų.Translation+ĭ*Ə,ɂ=Ų.
+Forward,ɥ=Ų.Up;double ʢ=Į.Length(),ʇ=ʢ*Ə;if(ʇ>1e-6){Vector3D Ȩ=Į/ʢ;ʤ=ɏ+ʣ(Ų.Translation-į,Ȩ,ʇ);ɂ=ʣ(ɂ,Ȩ,ʇ);ɥ=ʣ(ɥ,Ȩ,ʇ);}ʟ=MatrixD.
+CreateWorld(ʤ,ɂ,ɥ);ʠ=ĭ+Vector3D.Cross(Į,ʤ-ɏ);}void ȓ(double Ƕ){if(ď==null||ď.Closed||Ś==null||Ś.Closed){Ȑ(
+"Lost Remote Control or connector");return;}if(Ś.Status==MyShipConnectorStatus.Connected){Ś.Disconnect();return;}ɹ();Vector3D ʩ=ď.GetShipVelocities().
+LinearVelocity;MatrixD ʟ=MatrixD.Identity;Vector3D ʠ=Vector3D.Zero,Ɏ=Vector3D.Zero,ʡ=Vector3D.Zero;bool ʪ=Ă!=""&&Ă==ɬ()&&Á-Ñ<2&&ʧ(out
+ʟ,out ʠ,out Ɏ,out ʡ);if(!ʪ){ʨ(out ʟ,out ʠ,out Ɏ);ʡ=Vector3D.Zero;}Vector3D ʫ=ʟ.Translation,ʬ=ʟ.Forward;double ɩ=ď.
+CubeGrid.WorldVolume.Radius;double ʭ=Math.Max(Ì,4*ɩ);Vector3D ʮ=Ś.GetPosition();double ʯ=Vector3D.Dot(ʮ-ʫ,ʬ);Vector3D Ư=ʫ+ʬ*ʭ;â=
+ʯ;á=ʰ(ď.WorldMatrix.Forward,Vector3D.TransformNormal(İ,ʟ),ď.WorldMatrix.Up,Vector3D.TransformNormal(ı,ʟ),true,Ɏ);if(Ŵ==St
+.LaunchOut){double ʱ=Math.Max(2,ɩ);ʲ(Ư,ʠ,ʯ<ʱ?1.0:Í,ʮ,ʩ,ʡ);if(ʯ>=ʭ-1)ǫ(St.LaunchHold);else if(Û>60)Ȑ("Launch timed out");}
+else{ʲ(Ư,ʠ,2,ʮ,ʩ,ʡ);double ʳ=(ʩ-ʠ).Length();if((ʳ<1&&Û>0.5)||Û>3){bool ʴ=Ŋ||Ť!=null;ɛ(ʴ?(bool?)false:true);ǫ(St.Idle);if(ľ){
+ľ=false;ʀ("");ɛ(true);º="Left the charger - heading to parking";return;}if(!ő)ų="";if(Œ){Œ=false;ȝ("Relocating to "+Ā);
+return;}º="Launched"+(ʪ?"":" (dead reckoning)");ɜ();}}}void ȕ(double Ƕ){if(ď==null||ď.Closed||Ś==null||Ś.Closed){Ȑ(
+"Lost Remote Control or connector");return;}if(Ś.Status==MyShipConnectorStatus.Connected){ʃ();return;}ɼ();ɹ();Vector3D ʩ=ď.GetShipVelocities().
+LinearVelocity;MatrixD ʟ;Vector3D ʵ,Ɏ,ʡ;if(!ʧ(out ʟ,out ʵ,out Ɏ,out ʡ)){if(Á-Ü>10){Ȑ(!ť?"No signal from homebase '"+ÿ+"'":"Dock '"+Ā+
+"' not found on homebase");Ɨ=true;return;}ʶ(-ʩ*Q);ʷ(Vector3D.Zero);À="Waiting for homebase signal...";return;}double Ə=Á-Ñ;if(Ə>30){Ȑ(
+"Homebase signal lost");Ɨ=true;return;}Vector3D ʫ=ʟ.Translation,ʬ=ʟ.Forward;Ƨ=ʫ;Ƙ=true;Vector3D ʸ=Ĥ+Ġ*Math.Min(Ə,2);double ɩ=ď.CubeGrid.
+WorldVolume.Radius;double ʹ=Ò+ɩ+5;double ʺ=Math.Max(3,1.2*ɩ);double ʻ=Math.Max(Ó,ʺ+10);Vector3D ʼ=ʫ+ʬ*ʻ;Vector3D ʽ=ʫ+ʬ*ʺ;Vector3D ʮ
+=Ś.GetPosition();double ʾ=(ʩ-ʵ).Length();Vector3D ʿ=ʮ-ʫ;ã=(ʿ-ʬ*Vector3D.Dot(ʿ,ʬ)).Length();â=ʿ.Length();Ű.Clear();ě.Clear
+();Ű.Add(ʸ);ě.Add(ʹ);for(int ǣ=0;ǣ<ů.Count;ǣ++){Ű.Add(ů[ǣ]);ě.Add(Ě[ǣ]+ɩ+20);}Vector3D ˁ=Ŵ==St.Transit?ˀ(ʮ,ʫ,ʬ,ʼ,ʻ,Ű,ě):ʼ
+;if(Ŵ==St.Transit)ˆ(ʮ,ʩ,ˁ,ʫ);string ˈ=Ŵ+"|"+ˇ+"|"+º;if(ˈ!=Č){Č=ˈ;double ʇ=Vector3D.Dot(ʮ-ʫ,ʬ);ˉ(Ŵ+(ˇ!=""?": "+ˇ:"")+
+"  h="+ʇ.ToString("0")+" side="+ã.ToString("0")+(Ŵ==St.Transit?" plane="+í.ToString("0"):"")+" rocks="+ů.Count+(ʞ()?"":
+" (orient: connector->dock)"));if(º!=""&&!º.StartsWith("Recall")&&!º.StartsWith("Manual"))ˉ("   "+º);}if(Ŵ!=St.Transit)ˇ="";Vector3D ˊ=ˁ-ʮ;bool ˋ=Ŵ
+==St.Transit&&Vector3D.Distance(ʮ,ʼ)>Ê&&ˊ.LengthSquared()>100;if(ˋ)ʰ(ď.WorldMatrix.Forward,Vector3D.Normalize(ˊ),Vector3D.
+Zero,Vector3D.Zero,false,Ɏ);else á=ˌ(ʟ,Ɏ);if(Ə>2){ʶ((ʵ-ʩ)*Q);À="Homebase signal weak - holding";return;}if(ñ==2){ʶ((ʵ-ʩ)*Q);
+ʷ(Ɏ);À="Dock "+Ā+": facing unknown at homebase - holding. Set DHC Face= on that connector";ˇ="";return;}if(ð==(int)
+MyShipConnectorStatus.Connected&&Ŵ!=St.Transit){ʲ(ʼ,ʵ,10,ʮ,ʩ,ʡ);À="Dock occupied - waiting at staging point";return;}if(Ŵ!=St.Creep){float ˍ=
+0;foreach(var Ȳ in ś)if(!Ȳ.Closed&&Ȳ.ThrustOverridePercentage>ˍ)ˍ=Ȳ.ThrustOverridePercentage;if(ˍ>=0.9f&&ʾ<0.3)Ý+=Ƕ;else
+Ý=0;if(Ý>3){Ý=0;if(Ŵ==St.Transit){Ȑ("Blocked - full thrust but not moving (touching something?)");Ɨ=true;return;}if(Ŵ==St
+.Abort){Ȑ("Blocked while backing out to staging");return;}ɿ("Blocked - full thrust but not moving");return;}}switch(Ŵ){
+case St.Transit:if(Á<î){ʲ(ʮ,Vector3D.Zero,0,ʮ,ʩ,Vector3D.Zero);À="Rock ahead - braking";}else ʲ(ˁ,ʵ,Æ,ʮ,ʩ,ʡ);if(Vector3D.
+Distance(ʮ,ʼ)<5&&ʾ<5)ǫ(St.Stage);break;case St.Stage:ʲ(ʼ,ʵ,5,ʮ,ʩ,ʡ);if(Vector3D.Distance(ʮ,ʼ)<3&&á<MathHelper.ToRadians(3)&&ˎ(Ɏ)
+<0.05&&ʾ<1){string ː=ˏ(ʮ,ʫ);if(ː!=""){Ȗ(ː);break;}if(ˑ(ʮ,ʽ)){Û-=Ƕ;À="Drone in the drop column - waiting";break;}Vector3D
+ʊ=ď.GetNaturalGravity()+ď.GetArtificialGravity();double ˠ=ʊ.LengthSquared()>0.25?ʈ(-Vector3D.Normalize(ʊ),ʊ.Length()):9;
+if(ˠ<1.2){Ȑ("Dock "+Ā+": not enough thrust to hold this pose in gravity ("+ˠ.ToString("0.0")+"x weight)");break;}ǫ(St.
+PreDock);}else if(Û>45)Ȗ("Could not turn to docking orientation");break;case St.PreDock:ʲ(ʽ,ʵ,10,ʮ,ʩ,ʡ);if(Vector3D.Distance(ʮ,
+ʽ)<0.5&&ʾ<0.5)ǫ(St.Align);else if(Û>60)ɿ("Could not reach pre-dock point");break;case St.Align:ʲ(ʽ,ʵ,2,ʮ,ʩ,ʡ);if(á<
+MathHelper.ToRadians(2)&&ˎ(Ɏ)<0.05){ß=double.MaxValue;à=0;õ=0;ǫ(St.Creep);}else if(Û>30)ɿ("Could not align");break;case St.Creep:
+if(á>MathHelper.ToRadians(5)){ǫ(St.Align);break;}if(ã>Ë&&Ś.Status!=MyShipConnectorStatus.Connectable){ɿ("Drifted "+ã.
+ToString("0.00")+" m off the lane");break;}if(Ś.Status==MyShipConnectorStatus.Connectable){ʲ(ʮ,ʵ,0,ʮ,ʩ,ʡ);if(++õ>=T)Ś.Connect();
+}else{õ=0;ʲ(ʫ,ʵ,Ç,ʮ,ʩ,ʡ);}double ɓ=Vector3D.Distance(ʮ,ʫ);if(ɓ<ß-0.05){ß=ɓ;à=0;}else à+=Ƕ;if(à>5)ɿ(
+"No progress on final approach");break;case St.Abort:ʲ(ʼ,ʵ,10,ʮ,ʩ,ʡ);break;}}double ˎ(Vector3D ˡ)=>(ď.GetShipVelocities().AngularVelocity-ˡ).Length();
+double ˌ(MatrixD ʟ,Vector3D Ɏ){if(ʞ())return ʰ(ď.WorldMatrix.Forward,Vector3D.TransformNormal(Ĩ,ʟ),ď.WorldMatrix.Up,Vector3D.
+TransformNormal(ĩ,ʟ),true,Ɏ);return ʰ(Ś.WorldMatrix.Forward,-ʟ.Forward,Vector3D.Zero,Vector3D.Zero,false,Ɏ);}bool ɽ=false;string ˇ="";
+Vector3D ˀ(Vector3D ʮ,Vector3D ʫ,Vector3D ɂ,Vector3D ʼ,double ʻ,List<Vector3D>ˢ,List<double>ˣ){Vector3D ʳ=ʮ-ʫ;double Ǳ=Vector3D.
+Dot(ʳ,ɂ);Vector3D ˤ=ʳ-ɂ*Ǳ;double ˬ=ˤ.Length();Vector3D ˮ=ˬ>0.01?ˤ/ˬ:Vector3D.Zero;double Ͱ=ʻ;var ͱ=new bool[ˢ.Count];for(
+int ǣ=0;ǣ<ˢ.Count;ǣ++)if((ʼ-ˢ[ǣ]).LengthSquared()<ˣ[ǣ]*ˣ[ǣ]){ͱ[ǣ]=true;Ͱ=Math.Max(Ͱ,Vector3D.Dot(ˢ[ǣ]-ʫ,ɂ)+ˣ[ǣ]+5);}í=Ͱ;if(
+Ǳ>0&&ˬ<Ǳ*0.45&&Ǳ>=Ͱ-15){ˇ="On axis - closing to staging";ɽ=true;return ʼ;}if(Ǳ>0&&ˬ<Ǳ*0.45&&Ǳ<=Ͱ+5){ˇ=
+"On axis - closing to staging";ɽ=true;return ʼ;}if(ɽ&&Ǳ<Ͱ-15)ɽ=false;if(!ɽ&&Ǳ>=Ͱ-5)ɽ=true;Vector3D Ͳ;if(ɽ){Ͳ=ˬ>5?ʫ+ɂ*Math.Max(Ͱ,Math.Min(Ǳ,Ͱ+50)):ʼ;ˇ=
+ˬ>5?"Lining up in front of dock":"On axis - closing to staging";}else{double ͳ=Ͱ-Ǳ;double ʹ=ˬ<=ʻ?ˬ:Math.Max(ʻ,ˬ-ͳ);Ͳ=ʫ+ɂ*
+Ͱ+ˮ*ʹ;ˇ="Moving out in front of dock";}for(int ǣ=0;ǣ<ˢ.Count;ǣ++){Vector3D Ɂ=ʮ-ˢ[ǣ];double Ͷ=Ɂ.Length();if(Ͷ>=ˣ[ǣ]||Ͷ<1)
+continue;if(ͱ[ǣ]&&Ǳ>0&&!ɽ){ˇ="Climbing out in front of dock";return ʮ+ɂ*Math.Max(10,Ͱ-Ǳ);}if(!ͱ[ǣ]||Ǳ<=0){ˇ=ǣ==0?
+"Getting clear of homebase":"Getting clear of asteroid";return ˢ[ǣ]+Ɂ/Ͷ*(ˣ[ǣ]+10);}}return ͷ(ʮ,Ͳ,ˢ,ˣ,ɽ?ͱ:null);}Vector3D ͷ(Vector3D ʤ,Vector3D ɱ,
+List<Vector3D>ˢ,List<double>ˣ,bool[]ͺ){Vector3D ͻ=ɱ-ʤ;double ͼ=ͻ.LengthSquared();int ͽ=-1;double Ά=2;for(int ǣ=0;ǣ<ˢ.Count;ǣ
+++){if(ͺ!=null&&ͺ[ǣ])continue;double Ȳ=ͼ>0?MathHelper.Clamp(Vector3D.Dot(ˢ[ǣ]-ʤ,ͻ)/ͼ,0.0,1.0):0;if((ʤ+ͻ*Ȳ-ˢ[ǣ]).
+LengthSquared()<ˣ[ǣ]*ˣ[ǣ]&&Ȳ<Ά){Ά=Ȳ;ͽ=ǣ;}}if(ͽ<0)return ɱ;if(ͽ>0)ˇ="Routing around asteroid";Vector3D Ɔ=ˢ[ͽ];double ʹ=ˣ[ͽ];Vector3D Ɂ
+=ʤ-Ɔ;double Ͷ=Ɂ.Length();Vector3D Έ=Ɂ/Ͷ,Ή=Vector3D.Normalize(ɱ-Ɔ);Vector3D Ί=Ή-Έ*Vector3D.Dot(Ή,Έ);if(Ί.LengthSquared()<
+1e-6)Ί=Vector3D.CalculatePerpendicularVector(Έ);Ί.Normalize();return Ɔ+(Έ*Math.Cos(0.5)+Ί*Math.Sin(0.5))*(ʹ*1.15);}string ˏ(
+Vector3D ʮ,Vector3D ƫ){double ʔ=Vector3D.Distance(ʮ,ƫ);foreach(var Ό in Ɓ){if(Ό.Closed||!Ό.IsFunctional||!Ό.CanScan(ƫ))continue;
+var Ύ=Ό.Raycast(ƫ);if(Ύ.IsEmpty()||!Ύ.HitPosition.HasValue)return"";double Ώ=Vector3D.Distance(ʮ,Ύ.HitPosition.Value);if(Ύ.
+Type==MyDetectedEntityType.Asteroid&&Ώ<ʔ-3)return"Lane blocked: rock "+Ώ.ToString("0")+" m along the way to the dock";return
+"";}return"";}void ˉ(string Ȳ){ƃ.Add("+"+(Á-Ü).ToString("0")+"s "+Ȳ);if(ƃ.Count>10)ƃ.RemoveAt(0);}void ˆ(Vector3D ʮ,
+Vector3D ʩ,Vector3D Ͳ,Vector3D ƫ){if(Ɓ.Count==0)return;ù=(ù+1)%3;double Ƈ=ʩ.Length();double ΐ=Ƈ*Ƈ/(2*Math.Max(æ,0.1));Vector3D Α
+;double Β;if(ù==0){if(Ƈ<2)return;Α=ʩ/Ƈ;Β=MathHelper.Clamp(ΐ*1.5+100,150,3000);}else{Vector3D Γ=(ù==1?Ͳ:ƫ)-ʮ;double Δ=Γ.
+Length();if(Δ<20)return;Α=Γ/Δ;Β=Math.Min(Δ,3000);}Vector3D Ε=ʮ+Α*Β;foreach(var Ό in Ɓ){if(Ό.Closed||!Ό.IsFunctional||!Ό.
+CanScan(Ε))continue;var Ύ=Ό.Raycast(Ε);if(Ύ.IsEmpty()||Ύ.Type!=MyDetectedEntityType.Asteroid)return;if(!Ƃ.Contains(Ύ.EntityId))
+{var Ζ=Ύ.BoundingBox;Ƃ.Add(Ύ.EntityId);ů.Add(Ζ.Center);Ě.Add(Ζ.HalfExtents.Length());if(Ƃ.Count>8){Ƃ.RemoveAt(0);ů.
+RemoveAt(0);Ě.RemoveAt(0);}º="Asteroid spotted ("+(Ζ.HalfExtents.Length()/1000).ToString("0.0")+" km) - routing around it";}if(ù
+==0&&Ύ.HitPosition.HasValue&&Vector3D.Distance(ʮ,Ύ.HitPosition.Value)<ΐ+40)î=Á+1;return;}}void ʲ(Vector3D Ư,Vector3D Η,
+double Θ,Vector3D ʮ,Vector3D ʩ,Vector3D Ι){Κ(ref Ư,ref Θ,ʮ,ʩ,Η);Vector3D Γ=Ư-ʮ;double ɓ=Γ.Length();double ɱ=0;if(ɓ>0.02)ɱ=Math
+.Min(Θ,Math.Min(Math.Sqrt(2*æ*ɓ)*0.8,2*ɓ));Vector3D Λ=Η+(ɓ>0.02?Γ/ɓ*ɱ:Vector3D.Zero);ʶ((Λ-ʩ)*Q+Ι);}void ʶ(Vector3D Ț){
+Vector3D Μ=(Ț-ď.GetNaturalGravity())*å;MatrixD ʢ=ď.WorldMatrix;for(int ǣ=0;ǣ<6;ǣ++){double Ν=Vector3D.Dot(Μ,ʢ.GetDirectionVector
+((Base6Directions.Direction)ǣ));float Ξ=(Ν>0&&ŵ[ǣ]>0)?(float)Math.Min(1.0,Ν/ŵ[ǣ]):0f;foreach(var Ȳ in Ŝ[ǣ])if(!Ȳ.Closed)Ȳ
+.ThrustOverridePercentage=Ξ;}}void ɹ(){å=ď.CalculateShipMass().PhysicalMass;if(å<=0)å=1;double Ο=double.MaxValue;for(int
+ǣ=0;ǣ<6;ǣ++){double ɱ=0;foreach(var Ȳ in Ŝ[ǣ])if(!Ȳ.Closed&&Ȳ.IsFunctional)ɱ+=Ȳ.MaxEffectiveThrust;ŵ[ǣ]=ɱ;Ο=Math.Min(Ο,ɱ/
+å);}æ=Math.Max(0.05,Ο*P);}double ʰ(Vector3D Π,Vector3D Ρ,Vector3D Σ,Vector3D Τ,bool Υ,Vector3D ˡ){double Φ=MathHelper.
+Clamp(Vector3D.Dot(Π,Ρ),-1.0,1.0);double Χ=Math.Acos(Φ),Ψ=0;Vector3D Ω=Vector3D.Cross(Π,Ρ);double Ϊ=Ω.Length();Vector3D ʢ=
+Vector3D.Zero;if(Ϊ>1e-6)ʢ=Ω/Ϊ*Math.Min(Χ*N,O);else if(Φ<0)ʢ=Vector3D.CalculatePerpendicularVector(Π)*O;if(Υ){Vector3D Ț=Σ-Ρ*
+Vector3D.Dot(Σ,Ρ);Vector3D Ȧ=Τ-Ρ*Vector3D.Dot(Τ,Ρ);if(Ț.LengthSquared()>1e-6&&Ȧ.LengthSquared()>1e-6){Ț.Normalize();Ȧ.Normalize(
+);double Ϋ=Math.Atan2(Vector3D.Dot(Vector3D.Cross(Ț,Ȧ),Ρ),Vector3D.Dot(Ț,Ȧ));Ψ=Math.Abs(Ϋ);if(Χ<0.5)ʢ+=Ρ*MathHelper.Clamp
+(Ϋ*N,-O,O);}}ʷ(ʢ+ˡ);return Math.Max(Χ,Ψ);}void ʷ(Vector3D ʢ){foreach(var ʅ in ŝ){if(ʅ.Closed)continue;Vector3D ά=Vector3D
+.TransformNormal(ʢ,MatrixD.Transpose(ʅ.WorldMatrix));ʅ.SetValueFloat("Pitch",(float)(ά.X*W.X*S));ʅ.SetValueFloat("Yaw",(
+float)(ά.Y*W.Y*S));ʅ.SetValueFloat("Roll",(float)(ά.Z*W.Z*S));ʅ.GyroOverride=true;}}static Vector3D ʣ(Vector3D Ƈ,Vector3D Ȩ,
+double ʇ){double Ɔ=Math.Cos(ʇ),ɱ=Math.Sin(ʇ);return Ƈ*Ɔ+Vector3D.Cross(Ȩ,Ƈ)*ɱ+Ȩ*Vector3D.Dot(Ȩ,Ƈ)*(1-Ɔ);}void Ƿ(){while(Ř.
+HasPendingMessage){var έ=Ř.AcceptMessage();if(!ŗ||έ.Source==IGC.Me)continue;if(!(έ.Data is MyTuple<MyTuple<string,string,MatrixD,Vector3D
 ,Vector3D,Vector3D>,Vector3D,double,ImmutableArray<MyTuple<string,Vector3D,Vector3D,Vector3D,int,MyTuple<double,string>>>
-,MyTuple<double,double>>))continue;var ɂ=(MyTuple<MyTuple<string,string,MatrixD,Vector3D,Vector3D,Vector3D>,Vector3D,
-double,ImmutableArray<MyTuple<string,Vector3D,Vector3D,Vector3D,int,MyTuple<double,string>>>,MyTuple<double,double>>)Μ.Data;
-var ˁ=ɂ.Item1;if(ǰ()){if(ˁ.Item2==T){double Ν=Vector3D.Distance(Me.GetPosition(),ˁ.Item3.Translation);if(Ĉ!=""&&ȑ(Ĉ)==ȑ(ˁ.
-Item1)&&Ũ!=Μ.Source)ő=true;if(Ν<è){è=Ν;Ĉ=ˁ.Item1;Ũ=Μ.Source;}}continue;}if(ȑ(ˁ.Item1)!=ȑ(ü))continue;if(ˁ.Item2!=T){Ť=true;
-continue;}Ť=false;if(Ţ&&ť!=0&&Μ.Source!=ť&&µ-Î<5){é=µ;continue;}double Ξ=µ-Î;if(Ţ&&Ξ>0.05&&Ξ<2){Vector3D ȍ=(ˁ.Item4-ĝ)/Ξ;if(ȍ.
-LengthSquared()>2500)ȍ=Vector3D.Normalize(ȍ)*50;Ġ=Ġ*0.5+ȍ*0.5;}else if(Ξ>=2)Ġ=Vector3D.Zero;ť=Μ.Source;ũ=ˁ.Item3;ĝ=ˁ.Item4;Ğ=ˁ.Item5;
-ğ=ˁ.Item6;ġ=ɂ.Item2;Ï=ɂ.Item3;if(!Ţ)æ=µ;Î=µ;Ţ=true;Ñ=ɂ.Item5.Item1;Ò=ɂ.Item5.Item2;ţ=false;Ū.Clear();ū.Clear();Ē.Clear();
-string Ο=ɛ();foreach(var ț in ɂ.Item4){if((ț.Item5&15)==(int)MyShipConnectorStatus.Connected){Ū.Add(ț.Item1);ū.Add(ț.Item2);Ē.
-Add(ț.Item6.Item2);}if(ț.Item1==Ο){Ģ=ț.Item2;ģ=ț.Item3;Ĥ=ț.Item4;í=ț.Item5&15;î=ț.Item5>>4;Ð=ț.Item6.Item1;ţ=true;}}ʌ();}
-while(Ŗ.HasPendingMessage){var Μ=Ŗ.AcceptMessage();if(Ŕ&&Μ.Source!=IGC.Me)Π(Μ);}while(IGC.UnicastListener.HasPendingMessage){
-var Μ=IGC.UnicastListener.AcceptMessage();if(!Ŕ)continue;if(Μ.Tag==B)Π(Μ);else if(Μ.Tag==I&&Μ.Data is int){if(Μ.Source==ť)Ɩ
-=(int)Μ.Data;}else if(Μ.Tag==G&&Μ.Data is MyTuple<string,string,string,Vector3D>){var Ƅ=(MyTuple<string,string,string,
-Vector3D>)Μ.Data;if(ȑ(Ƅ.Item1)==ȑ(ü)&&Ƅ.Item2==T&&Μ.Source==ť)Ρ(Ƅ.Item3,Ƅ.Item4);}else if(Μ.Tag==E&&Μ.Data is MyTuple<string,
-string,string,string,string>){var ȍ=(MyTuple<string,string,string,string,string>)Μ.Data;if(ȑ(ȍ.Item1)!=ȑ(ü)||ȍ.Item2!=T)
-continue;if(ť!=0&&Μ.Source!=ť)continue;Σ(ȍ.Item3,ȍ.Item4,ȍ.Item5);}}while(Ə.HasPendingMessage){var Μ=Ə.AcceptMessage();if(Ŕ&&Μ.
-Source!=IGC.Me)Τ(Μ.Data);}while(ų.HasPendingMessage){var Μ=ų.AcceptMessage();if(Ċ&&Μ.Source!=IGC.Me)Υ(Μ);}}void ǟ(){Ů=false;if
-(string.IsNullOrEmpty(Storage))return;var Φ=Storage.Split('\n');foreach(var Χ in Φ){var ʓ=Χ.Split('|');if(ʓ[0]=="A"&&ʓ.
-Length>=4){long.TryParse(ʓ[1],out ǉ);float.TryParse(ʓ[2],out Ǚ);float.TryParse(ʓ[3],out ǚ);continue;}if((ʓ[0]=="DH2"||ʓ[0]==
-"DH3")&&ʓ.Length>=4){Vector3D Ȱ,ɔ;if(!Ψ(ʓ[2],out Ȱ)||!Ψ(ʓ[3],out ɔ))continue;þ=ʓ[1];ĥ=Ȱ;Ħ=ɔ;Ů=true;ĺ=false;Vector3D Ω,Ϊ,Ϋ;Ŧ=0
-;if(ʓ[0]=="DH3"&&ʓ.Length>=9)long.TryParse(ʓ[8],out Ŧ);if(Ŧ==0){Ů=false;continue;}if(ʓ[0]=="DH3"&&ʓ.Length>=8&&ʓ[4]=="1"
-&&Ψ(ʓ[5],out Ω)&&Ψ(ʓ[6],out Ϊ)&&Ψ(ʓ[7],out Ϋ)){ħ=Ω;Ĩ=Ϊ;ĩ=Ϋ;ĺ=true;}}else if(ʓ[0]=="S"&&ʓ.Length>=4){long.TryParse(ʓ[1],out
-ŧ);ō=ʓ[2]=="1";Ą=ʓ[3];Ŀ=ʓ.Length>=5&&ʓ[4]=="1";ŷ=ʓ.Length>=6&&ʓ[5]=="1";}else if(ʓ[0]=="O"&&ʓ.Length>=2)long.TryParse(ʓ[1
-],out ǈ);else if(ʓ[0]=="R"&&ʓ.Length>=6){var Ǫ=new ǅ();if(!long.TryParse(ʓ[1],out Ǫ.Ƃ))continue;Ǫ.Ƨ=ʓ[2];Ǫ.ƨ=ʓ[3];Ǫ.ǂ=ʓ[4
-]=="1";Ǫ.ǃ=ʓ[5]=="1";if(ʓ.Length>=7)Ǫ.Ű=ʓ[6];if(ʓ.Length>=8)int.TryParse(ʓ[7],out Ǫ.Ɖ);if(ʓ.Length>=9)Ǫ.Ʀ=ʓ[8];Ɨ=Math.Max
-(Ɨ,Ǫ.Ɖ);Ǫ.Ƌ=0;Ǫ.Ʊ=ǆ.Count;Ǫ.ƻ=0;Ǫ.Ʃ="(not heard since reload)";ǆ.Add(Ǫ);}}}void Ǡ(bool ά){string έ=Ǵ(Me.CustomData);
-string ή=ü,ί=ý;bool ΰ=Ċ,α=Ŕ;ø=ǳ(έ,"Homebase");ü=ǳ(έ,"Homedest");ý=ǳ(έ,"Connect");T=ǳ(έ,"Key");Ã=β(έ,"Speed",60,5,100);Ä=β(έ,
-"Creep",0.5,0.1,3);Ç=β(έ,"AlignDist",100,0,5000);È=β(έ,"Lateral",0.5,0.1,5);É=β(έ,"LaunchClear",30,5,500);Ê=β(έ,"LaunchSpeed",
-10,1,50);Ì=β(έ,"LaunchGap",3,0,60);Í=β(έ,"LaunchSpacing",30,0,1000);ķ=ǳ(έ,"LaunchGap")!="";ĸ=ǳ(έ,"LaunchSpacing")!="";Ë=β(
-έ,"Leash",0,0,100000);Å=β(έ,"AutoHome Damage",0,0,95);Æ=β(έ,"AutoHome Battery",0,0,95);Ĺ=γ(έ,"DisableAI",true);Ň=γ(έ,
-"LaunchAI",false);Ɛ=γ(έ,"Peers",true);ƛ=β(έ,"Ring",500,50,10000);ŉ=γ(έ,"Combat",true);ň=γ(έ,"Rename",true);Ŵ=γ(έ,"AI Setup",true);
-Ő=γ(έ,"Relocate",true);ŋ=γ(έ,"AutoHome Join",false);ä=β(έ,"AI Speed",30,5,1000);ŀ=γ(έ,"FirstDock",true);Ł=γ(έ,"Charge",
-true);ł=γ(έ,"AmmoGate",true);Ń=γ(έ,"AutoHome Ammo",true);ń=γ(έ,"AI Override",false);ŵ=γ(έ,"AI Precision",false);Ŷ=γ(έ,
-"AI Avoid",true);ó=(int)β(έ,"AI Scan",5,1,120);ą=ǳ(έ,"AI Pattern");Ć=ǳ(έ,"AI Priority");Ă=ǳ(έ,"Name");string δ=ǳ(έ,"BlockPattern")
-;ă=δ.Contains("<drone>")&&δ.Contains("<block>")?δ:"<drone> - <block>";string ˣ=ǳ(έ,"DockPattern");Ǔ=ˣ!=""?ˣ:"Dock-##";
-string ε=ǳ(έ,"NamePattern");ǒ=ε!=""?ε:"Drone-##";ǋ=β(έ,"Lease",600,30,86400);Ǎ=β(έ,"ChargeLeave",50,5,100);ǎ=β(έ,"ChargeMin",
-25,0,95);Ǐ=β(έ,"ChargeGap",20,0,90);ǐ=β(έ,"ChargeStay",60,0,3600);Ǖ=ǳ(έ,"Park");Ǒ=β(έ,"ParkSpacing",40,10,500);ǔ=ζ(Me.
-CustomData);Ċ=ø!="";Ŕ=ü!="";string η=έ.Replace("\r","");if(!ά&&η!=U)W="Config updated";if(ȑ(ή)!=ȑ(ü)||ȑ(ί)!=ȑ(ý)){Ţ=false;ţ=false;
-ť=0;Ġ=Vector3D.Zero;Û=µ;if(ȑ(ή)!=ȑ(ü)&&!ά){ŧ=0;ſ.Clear();Ŭ.Clear();ė.Clear();}}U=η;if(ά||ΰ!=Ċ||α!=Ŕ)ɾ();}void Ǣ(bool θ){ā
-="";if(!Ŕ)return;var Ȣ=new List<IMyShipController>();GridTerminalSystem.GetBlocksOfType(Ȣ,ș=>ș.IsSameConstructAs(Me)&&ș.
-IsFunctional);Č=null;foreach(var ƃ in Ȣ)if(ƃ is IMyRemoteControl&&ƃ.CustomName.Contains("[DHC]")){Č=ƃ;break;}if(Č==null)foreach(var
-ƃ in Ȣ)if(ƃ is IMyRemoteControl){Č=ƃ;break;}if(Č==null&&Ȣ.Count>0)Č=Ȣ[0];if(Č==null)ā+="No Remote Control or cockpit\n";Ÿ
-=Ȣ;var ȣ=new List<IMyShipConnector>();GridTerminalSystem.GetBlocksOfType(ȣ,ș=>ș.IsSameConstructAs(Me)&&ǳ(ș.CustomData,
-"Connect")=="");ŗ=null;foreach(var ƃ in ȣ)if(ƃ.CustomName.Contains("[DHC]")){ŗ=ƃ;break;}if(ŗ==null&&ȣ.Count==1)ŗ=ȣ[0];if(ŗ==null)
-ā+=ȣ.Count==0?"No connector\n":"Several connectors - add [DHC] to the docking one\n";GridTerminalSystem.GetBlocksOfType(Ř
-,ș=>ș.IsSameConstructAs(Me));GridTerminalSystem.GetBlocksOfType(Ś,ș=>ș.IsSameConstructAs(Me));GridTerminalSystem.
-GetBlocksOfType(ś,ș=>ș.IsSameConstructAs(Me));for(int Ǟ=0;Ǟ<6;Ǟ++)ř[Ǟ].Clear();if(Č!=null)foreach(var ȷ in Ř)ř[(int)Č.WorldMatrix.
-GetClosestDirection(ȷ.WorldMatrix.Backward)].Add(ȷ);if(Ř.Count==0)ā+="No thrusters\n";if(Ś.Count==0)ā+="No gyros\n";if(ý=="")ā+=
-"Set 'DHC Connect=<dock>' (or auto) in this PB's Custom Data\n";var ι=new List<IMyFunctionalBlock>();GridTerminalSystem.GetBlocksOfType(ι,ș=>ș.IsSameConstructAs(Me)&&κ(ș));Ŝ=ι;var λ=
-new List<IMyTimerBlock>();GridTerminalSystem.GetBlocksOfType(λ,ș=>ș.IsSameConstructAs(Me)&&ș.CustomName.Contains("[DHC]"));
-Ş=ş=Š=š=null;foreach(var ȷ in λ){string ȟ=ȷ.CustomName.ToLower();if(ȟ.Contains("homing"))Ş=ȷ;else if(ȟ.Contains("docked")
-)ş=ȷ;else if(ȟ.Contains("failed"))Š=ȷ;else if(ȟ.Contains("launched"))š=ȷ;}GridTerminalSystem.GetBlocksOfType(ź,ș=>ș.
-IsSameConstructAs(Me));GridTerminalSystem.GetBlocksOfType(Ż,ș=>ș.IsSameConstructAs(Me));GridTerminalSystem.GetBlocksOfType(ż,ș=>ș.
-IsSameConstructAs(Me));GridTerminalSystem.GetBlocksOfType(Ž,ș=>ș.IsSameConstructAs(Me));ž.Clear();if(Č!=null){var μ=new List<
-IMyCameraBlock>();GridTerminalSystem.GetBlocksOfType(μ,ș=>ș.IsSameConstructAs(Me));foreach(var ƃ in μ){ƃ.EnableRaycast=true;ž.Add(ƃ);}
-}ν();if(θ)ɱ();}void ν(){Ź.Clear();Ź.Add(Me.GetSurface(0));var ξ=new List<IMyTerminalBlock>();GridTerminalSystem.
-GetBlocksOfType(ξ,ș=>ș.IsSameConstructAs(Me)&&ș is IMyTextSurfaceProvider&&ș!=Me&&ș.CustomName.Contains("[DHC"));foreach(var ș in ξ){
-var ο=(IMyTextSurfaceProvider)ș;string ȟ=ș.CustomName;if(ș is IMyTextPanel&&ȟ.Contains("[DHC]")){Ź.Add((IMyTextSurface)ș);
-continue;}int Ǟ=0;while((Ǟ=ȟ.IndexOf("[DHC:",Ǟ))>=0){int π=ȟ.IndexOf(']',Ǟ);int ρ;if(π>Ǟ&&int.TryParse(ȟ.Substring(Ǟ+4,π-Ǟ-4),
-out ρ)&&ρ>=1&&ρ<=ο.SurfaceCount)Ź.Add(ο.GetSurface(ρ-1));Ǟ+=4;}}}void ɱ()=>GridTerminalSystem.GetBlocksOfType(ŝ,ș=>ș.
-IsSameConstructAs(Me));static bool κ(IMyTerminalBlock ș){string ȷ=ș.BlockDefinition.TypeIdString;return ȷ.Contains("FlightMovement")||ȷ.
-Contains("OffensiveCombat")||ȷ.Contains("DefensiveCombat")||ȷ.Contains("BasicMission")||ȷ.Contains("PathRecorder");}static
-string[]ȴ={"Forward","Backward","Left","Right","Up","Down"};void ǥ(){ē.Clear();Ĕ.Clear();ĕ.Clear();if(!Ŕ){ô=0;Œ=false;return;}
-bool ς=false,ɤ=false;if(Č==null||Č.Closed){ē.Add("MISSING: Remote Control");ς=true;}else if(!Č.IsFunctional){ē.Add(
-"DAMAGED: "+Č.CustomName);ς=true;}else ĕ.Add("Control");if(ŗ==null||ŗ.Closed){ē.Add(ā.Contains("Several connectors")?
-"MISSING: tag the docking connector [DHC]":"MISSING: Connector");ς=true;}else if(!ŗ.IsFunctional){ē.Add("DAMAGED: "+ŗ.CustomName);ς=true;}else ĕ.Add("Connector");
-int ɴ=0;foreach(var σ in Ś)if(!σ.Closed&&σ.IsFunctional)ɴ++;if(ɴ==0){ē.Add(Ś.Count==0?"MISSING: Gyroscope":
-"DAMAGED: all gyroscopes");ς=true;}else ĕ.Add("Gyros "+ɴ);double â=Č!=null&&!Č.Closed?Math.Max(1,Č.CalculateShipMass().PhysicalMass):1;if(Č!=null
-&&!Č.Closed){var τ=new List<string>();double υ=double.MaxValue;for(int Ǟ=0;Ǟ<6;Ǟ++){double ȷ=0;foreach(var ɶ in ř[Ǟ])if(!ɶ
-.Closed&&ɶ.IsFunctional)ȷ+=ɶ.MaxThrust;if(ȷ<=0)τ.Add(ȴ[Ǟ]);υ=Math.Min(υ,ȷ/â);}if(τ.Count>0){ē.Add(
-"MISSING thrust toward: "+string.Join(", ",τ));ς=true;}else{ĕ.Add("Thrust 6/6");if(υ<2)Ĕ.Add("Weak thrust in one direction ("+υ.ToString("0.0")+
-" m/s2) - slow docking");}Vector3D φ=Č.GetNaturalGravity();double χ=φ.Length();if(χ>0.5){double ψ=ɷ(-φ/χ,χ);if(ψ<1.0){ē.Add(
-"Can't hover: lift "+ψ.ToString("0.00")+"x weight");ς=true;}else if(ψ<1.5)Ĕ.Add("Lift only "+ψ.ToString("0.0")+
-"x weight - may not hover loaded");}}bool ω=false;foreach(var ϊ in Ż){if(ϊ.Closed||!ϊ.IsFunctional)continue;var ϋ=ϊ as IMyBatteryBlock;if(ϋ!=null?ϋ.
-CurrentStoredPower>0:ϊ.MaxOutput>0)ω=true;}if(!ω){ē.Add("MISSING: Power (battery / reactor / engine)");ς=true;}else ĕ.Add("Power");bool ό=
-false;foreach(var ȍ in ź)if(!ȍ.Closed&&ȍ.IsFunctional&&ȍ.Enabled&&ȍ.EnableBroadcasting)ό=true;if(!ό){ē.Add(ź.Count==0?
-"MISSING: Antenna":"Antenna off, damaged or not broadcasting");ɤ=true;}else ĕ.Add("Antenna");if(ŉ){bool ύ=false,ȵ=false,ώ=false;foreach(
-var ș in Ŝ){if(ș.Closed||!ș.IsFunctional)continue;string ȷ=ș.BlockDefinition.TypeIdString;if(ȷ.Contains("FlightMovement"))ύ
-=true;if(ȷ.Contains("OffensiveCombat"))ȵ=true;if(ș.GetProperty("ActivateBehavior")!=null||ș.GetActionWithName(
-"ActivateBehavior_On")!=null)ώ=true;}if(!ύ){ē.Add("MISSING: AI Flight (Move) block");ɤ=true;}else ĕ.Add("AI Flight");if(!ȵ){ē.Add(
-"MISSING: AI Offensive (Combat) block");ɤ=true;}else ĕ.Add("AI Offensive");if(!Ň&&š==null)Ĕ.Add("No [DHC] Launched timer - AI won't turn on after launch");
-foreach(var ș in Ŝ){var Ϗ=ș as IMyFlightMovementBlock;if(Ϗ==null||Ϗ.Closed)continue;double ο=Ŵ?ä:Ϗ.SpeedLimit;if(ο<15)Ĕ.Add(
-"AI Flight speed limit "+ο.ToString("0")+" m/s - drone will be slow in combat");}if(Ŵ)ĕ.Add("AI setup "+ä.ToString("0")+"m/s scan "+ó+"s");if(Ň
-&&(ύ||ȵ)&&!ώ)Ĕ.Add("Script can't switch AI behavior on here - keep a [DHC] Launched timer");int ʑ=0;foreach(var ϐ in ż)if(
-!ϐ.Closed&&ϐ.IsFunctional)ʑ++;if(ʑ==0)Ĕ.Add("No weapons - AI Offensive has nothing to fire");else ĕ.Add("Weapons "+ʑ);}if
-(ý==""){ē.Add("Not set: DHC Connect (dock name or auto)");ɤ=true;}int ϑ=0;foreach(var ƃ in ž)if(!ƃ.Closed&&ƃ.IsFunctional
-)ϑ++;if(ϑ==0)Ĕ.Add("No camera - can't see asteroids on the way home");else ĕ.Add("Cameras "+ϑ);if(Ō)Ĕ.Add("Attached ("+ϒ+
-") - waiting for release");if(ǰ())Ĕ.Add("Looking for a homebase (Homedest=auto)");else if(Ť)Ĕ.Add("KEY MISMATCH with homebase '"+ü+"'");else if(µ
--é<10)Ĕ.Add("Two homebases named '"+ü+"' with the same key - ignoring the second. Rename one.");else if(!Ţ||µ-Î>10)Ĕ.Add(
-"No signal from homebase '"+ü+"'");else if(!Ș()&&!ţ)Ĕ.Add("Dock '"+ý+"' not found on homebase");else if(!Ș()&&î==2)Ĕ.Add("Dock '"+ý+
-"' facing UNKNOWN - won't approach it (set DHC Face=)");else if(!Ș()&&î==1)Ĕ.Add("Dock '"+ý+"' facing is a guess (unconfirmed)");if(Ș())Ĕ.Add(ȑ(ý)=="auto"?
-"Waiting for the homebase to assign a dock":"Reserve - no dock assigned");if(!ǧ())foreach(var ș in ś)if(!ș.Closed&&ș.ChargeMode==ChargeMode.Recharge){Ĕ.Add(
-"Battery on Recharge: "+ș.CustomName);break;}var ϓ=new List<string>();foreach(var Ț in Ž)if(!Ț.Closed&&Ț.IsFunctional)ϓ.Add(Ț.Channel.ToString(
-));if(ϓ.Count>0)ĕ.Add("Relays ch "+string.Join("/",ϓ));bool ϔ=false;Ā="";if(ł){var ϕ=new List<IMyProgrammableBlock>();
-GridTerminalSystem.GetBlocksOfType(ϕ,ș=>ș!=Me&&ș.IsSameConstructAs(Me));foreach(var ϖ in ϕ){string ȍ=ǳ(ϖ.CustomData,"AmmoStatus").Trim().
-ToUpper();if(ȍ!=""){Ā=ȍ.Split(' ')[0];break;}}if(Ā=="EMPTY"){ē.Add("OUT OF AMMO - reload first");ϔ=true;}else if(Ā=="LOW")Ĕ.Add
-("Ammo low");}if(ŀ&&!Ŀ){ē.Add("NEVER DOCKED - dock once at a DHC dock first");ϔ=true;}if(!ς&&!ɤ){ô=0;ō=true;}else if(!ō)ô
-=1;else ô=ς?3:2;if(Ō&&ô==0)ô=1;if(ϔ&&ô==0)ô=1;Œ=ς;}string ǵ(){string ȷ=ǳ(Ǵ(Me.CustomData),"Connector Type");if(ȷ!="")
-return ȷ;if(Č==null||ŗ==null||Č.Closed||ŗ.Closed)return"";var ɂ=Č.WorldMatrix.GetClosestDirection(ŗ.WorldMatrix.Forward);
-return ɂ==Base6Directions.Direction.Down?"Up":ɂ==Base6Directions.Direction.Up?"Down":"Side";}bool ǰ()=>ȑ(ü)=="auto";bool Ș(){
-string ƃ=ȑ(ý);return ƃ=="auto"||ƃ=="reserve";}bool ϗ()=>Ă!=""||Ș()||ŷ;string ϒ="";bool ǣ(){ϒ="";if(!γ(Ǵ(Me.CustomData),
-"IgnoreMerge",false)){var Ϙ=new List<IMyShipMergeBlock>();GridTerminalSystem.GetBlocksOfType(Ϙ,ș=>ș.IsSameConstructAs(Me));foreach(
-var Ȼ in Ϙ)if(!Ȼ.Closed&&Ȼ.IsConnected){ϒ="merge block '"+Ȼ.CustomName+"' is locked";return true;}}var ϙ=new List<
-IMyProgrammableBlock>();GridTerminalSystem.GetBlocksOfType(ϙ,ș=>ș!=Me&&ș.IsSameConstructAs(Me));foreach(var Ϛ in ϙ)if(ǳ(Ǵ(Ϛ.CustomData),
-"Homebase")!=""){ϒ="joined to homebase PB '"+Ϛ.CustomName+"'";return true;}return false;}void Ȁ(){ç=µ;if(!Ŕ||ǰ()||Ō)return;double
-ʅ=0,ʆ=0;foreach(var ș in ś)if(!ș.Closed){ʅ+=ș.CurrentStoredPower;ʆ+=ș.MaxStoredPower;}string Ƨ=ϗ()?Ă:Me.CubeGrid.
-CustomName;string Ʃ=!Ș()?ű.ToString():!Ŏ?"Out":ű==St.Idle?"Reserve":ű.ToString();if(ű==St.Idle&&!Ŏ)Ʃ="Out";else if((ű==St.Abort||ű
-==St.Idle)&&!ǧ()&&Ŏ&&!Ș()&&Ɣ&&!Ÿ.Exists(ƃ=>!ƃ.Closed&&ƃ.IsUnderControl))Ʃ="Holding";string ƪ=ē.Count==0?"":ē.Count==1?ē[0]
-:ē[0]+" (+"+(ē.Count-1)+")";IGC.SendBroadcastMessage(C,new MyTuple<MyTuple<string,string,long,string,string,bool>,MyTuple
-<int,string,string,string>,MyTuple<Vector3D,double,long,Vector3D>>(new MyTuple<string,string,long,string,string,bool>(ü,T
-,Me.EntityId,Ƨ,ý,ϗ()),new MyTuple<int,string,string,string>(ô,Ʃ,ƪ,ǵ()),new MyTuple<Vector3D,double,long,Vector3D>(Me.
-GetPosition(),ʆ>0?ʅ/ʆ:-1,ŧ,ɽ())));}void Π(MyIGCMessage Μ){if(!(Μ.Data is MyTuple<string,string,string,string,long>))return;var ƃ=(
-MyTuple<string,string,string,string,long>)Μ.Data;if(ȑ(ƃ.Item1)!=ȑ(ü)||ƃ.Item2!=T)return;if(ť==0||Μ.Source!=ť)return;if(ƃ.Item5
-<=ŧ)return;string ȷ=ƃ.Item3;bool ɜ=ȷ=="all"||(Ă!=""&&ȷ==ȑ(Ă))||ȷ==ȑ(ý)||ȷ==ȑ(Me.CubeGrid.CustomName);if(!ɜ)return;ŧ=ƃ.
-Item5;if(ƃ.Item4=="LAUNCH")ȏ();else if(ƃ.Item4=="HOME"){if(ű==St.Docked)Ŏ=true;else Ȑ("Recall from homebase");}Ȁ();}void Σ(
-string Ƨ,string ƨ,string ϛ){if(Ō)return;string Ϝ=Ă,ϝ=ý;int ϟ=Ϟ(ϛ);string Ϡ=ƨ==""?"reserve":ƨ;bool ϡ=ȑ(Ƨ)!=ȑ(Ϝ),Ϣ=ȑ(Ϡ)!=ȑ(ϝ);if
-(ϡ)Ǳ("Name",Ƨ);if(Ϣ)Ǳ("Connect",Ϡ);if(!ϡ&&!Ϣ&&ϟ==0)return;Ǡ(false);W="";if(ϟ>0)W=ϟ+" default setting(s) from homebase. ";
-if(ϡ){ǲ(Ą!=""?Ą:Ϝ,Ă);W+="Named "+Ă+". ";}if(Ϣ){Ļ=false;if(!Ș()){Ű="";ļ=false;if(ű==St.Parking){Ɋ(true);Ǧ(St.Idle);}}W+=Ș()
-?"Reserve (no usable pad)":"Dock "+ý;if(ȁ()){if(Ș())ɪ("Dock taken away - reserve");else{Ù=µ;ɬ=false;ñ=0;Ǧ(St.Transit);}}
-else if(ű==St.Idle&&!ǧ()&&Ŏ&&!Ș())Ȑ("Promoted to dock "+ý);}int ϣ=ϛ.LastIndexOf("\n!");if(ϣ>=0&&ϣ+2<ϛ.Length)W=ϛ.Substring(ϣ
-+2);Ǣ(false);ǥ();Ȁ();}void ϥ(){if(!Ĺ)return;foreach(var ș in Ŝ){if(ș.Closed)continue;bool Ϥ=ș.BlockDefinition.
-TypeIdString.Contains("OffensiveCombat");if(ș.Enabled==Ϥ)continue;ș.Enabled=Ϥ;if(!Ϥ)continue;if(ș.GetProperty("ActivateBehavior")!=
-null)ș.SetValueBool("ActivateBehavior",true);else{var ȍ=ș.GetActionWithName("ActivateBehavior_On");if(ȍ!=null)ȍ.Apply(ș);}}}
-void Ρ(string ƨ,Vector3D Ϧ){if(!Ș()||Ō||!Ŏ||Ȃ()||ű==St.LaunchWait)return;var ȵ=ǧ()?ŗ.OtherConnector:null;string ʁ=ȵ!=null?ǳ(
-ȵ.CustomData,"Connect"):"";if(ƨ!=""){ļ=false;Ļ=false;bool ϧ=ȑ(ƨ)!=ȑ(Ű);if(ϧ){if(ȁ()||ű==St.Parking){Ɋ(true);Ǧ(St.Idle);}ɯ
-(ƨ);}if(ű==St.Idle&&!ǧ()&&(ϧ||µ-Õ>30)){Õ=µ;Ȑ("Charging at "+ƨ);}return;}ļ=true;į=Ϧ;if(ǧ()){if(ű==St.Docked&&ȑ(ʁ).
-StartsWith("charging")){Ű=ʁ;Ļ=true;W="Giving up "+ʁ;ȅ();}return;}if(Ű!=""){if(ȁ()){Ɋ(true);Ǧ(St.Idle);}ɯ("");}if(ű==St.Idle){ϥ();
-if(Vector3D.Distance(Me.GetPosition(),Ϧ)>40&&µ-Ö>10)Ϩ();}else if(ű==St.Parking&&Vector3D.Distance(İ,Ϧ)>25)Ϩ();}void Ϩ(){Ö=
-µ;var Ț=Č as IMyRemoteControl;if(Ț==null||Ț.Closed||Œ){W="Can't fly to parking - holding here";return;}foreach(var ƃ in Ÿ
-)if(!ƃ.Closed&&ƃ.IsUnderControl)return;Ɋ(true);foreach(var ȷ in Ř)if(!ȷ.Closed)ȷ.Enabled=true;İ=į;Ț.ClearWaypoints();Ț.
-AddWaypoint(İ,"DHC Park");Ț.FlightMode=FlightMode.OneWay;Ț.SetCollisionAvoidance(true);Ț.SetDockingMode(false);Ț.SpeedLimit=(float)
-Ã;Ț.SetAutoPilotEnabled(true);W="Flying to parking";Ǧ(St.Parking);}void ȇ(){var Ț=Č as IMyRemoteControl;if(Ț==null||Ț.
-Closed||ŗ==null||ŗ.Closed){ȃ("Lost Remote Control or connector");return;}if(ǧ()){Ɋ(null);Ǧ(St.Docked);return;}ϥ();double ɂ=
-Vector3D.Distance(Ț.GetPosition(),İ);ß=ɂ;if(ɂ<10||Ø>900||(Ø>2&&!Ț.IsAutoPilotEnabled)){Ɋ(true);Ǧ(St.Idle);W=ɂ<40?
-"Parked - waiting for a charger":"Parking flight stopped - will retry";}}void ɪ(string ƪ){if(ǰ())ɫ();else ϥ();Ɋ(true);Ŏ=true;W=ƪ+" - holding position";Ǧ
-(St.Idle);}int Ϟ(string ϛ){if(string.IsNullOrEmpty(ϛ))return 0;int ȟ=0;foreach(var ϩ in ϛ.Split('\n')){int Ϫ=ϩ.IndexOf(
-'=');if(Ϫ<0)continue;string ț=ϩ.Substring(0,Ϫ).Trim();if(ț.Length<4||!ț.ToLower().StartsWith("dhc"))continue;ț=ț.Substring(
-3).Trim();string ϫ=ȑ(ț);if(ϫ=="homebase"||ϫ=="homedest"||ϫ=="connect"||ϫ=="name"||ϫ=="key")continue;if(ǳ(Ǵ(Me.CustomData)
-,ț)!="")continue;Ǳ(ț,ϩ.Substring(Ϫ+1).Trim());ȟ++;}return ȟ;}void Ǳ(string ɓ,string Ϭ){string Ο=("dhc"+ɓ).Replace(" ","")
-.ToLower();var Φ=new List<string>(Me.CustomData.Replace("\r","").Split('\n'));int ϭ=Φ.Count;for(int Ǟ=0;Ǟ<Φ.Count;Ǟ++)if(
-Φ[Ǟ].Trim().ToLower().StartsWith("[drone defaults")){ϭ=Ǟ;break;}string Χ="DHC "+ɓ+"="+Ϭ;for(int Ǟ=0;Ǟ<ϭ;Ǟ++){int Ϫ=Φ[Ǟ].
-IndexOf('=');if(Ϫ<0)continue;if(Φ[Ǟ].Substring(0,Ϫ).Replace(" ","").ToLower()==Ο){Φ[Ǟ]=Χ;Me.CustomData=string.Join("\n",Φ);
-return;}}if(Φ.Count==1&&Φ[0].Trim()=="")Φ[0]=Χ;else Φ.Insert(ϭ,Χ);Me.CustomData=string.Join("\n",Φ);}void ǲ(string Ϝ,string Ϯ)
-{if(!ň||Ϯ==""||Ō)return;if(Me.CubeGrid.CustomName!=Ϯ)Me.CubeGrid.CustomName=Ϯ;int ț=ă.IndexOf("<block>");string ϯ=ă.
-Substring(0,ț),ϰ=ă.Substring(ț+7);string Ȝ=ϯ.Replace("<drone>",Ϯ),ȝ=ϰ.Replace("<drone>",Ϯ);bool ϱ=Ϝ!=""&&Ϝ!=Ϯ;string ϲ=ϱ?ϯ.
-Replace("<drone>",Ϝ):"",ϳ=ϱ?ϰ.Replace("<drone>",Ϝ):"";var Ȟ=new List<IMyTerminalBlock>();GridTerminalSystem.GetBlocksOfType(Ȟ,ș
-=>ș.IsSameConstructAs(Me));foreach(var ș in Ȟ){string ȟ=ș.CustomName;string ȡ=Ƞ(ȟ,Ȝ,ȝ);if(ȡ==null&&ϱ)ȡ=Ƞ(ȟ,ϲ,ϳ);if(ȡ==null
-)ȡ=ȟ;string Ο=Ȝ+ȡ+ȝ;if(ȟ!=Ο)ș.CustomName=Ο;}Ą=Ϯ;}static string Ƞ(string ȟ,string Ȝ,string ȝ){if(Ȝ.Length+ȝ.Length==0||ȟ.
-Length<Ȝ.Length+ȝ.Length)return null;if(ȟ.StartsWith(Ȝ)&&ȟ.EndsWith(ȝ))return ȟ.Substring(Ȝ.Length,ȟ.Length-Ȝ.Length-ȝ.Length)
-;return null;}void ϻ(){if(!Ŵ){ć="";return;}var ϴ=new List<string>();foreach(var ș in Ŝ){if(ș.Closed||!ș.IsFunctional)
-continue;var ύ=ș as IMyFlightMovementBlock;if(ύ!=null){if(Math.Abs(ύ.SpeedLimit-ä)>0.5)ύ.SpeedLimit=(float)ä;if(ύ.PrecisionMode
-!=ŵ)ύ.PrecisionMode=ŵ;if(ύ.CollisionAvoidance!=Ŷ)ύ.CollisionAvoidance=Ŷ;continue;}var ȵ=ș as IMyOffensiveCombatBlock;if(ȵ
-==null)continue;if(ȵ.GetProperty("OffensiveCombatIntercept_OverrideCollisionAvoidance")!=null)ȵ.SetValueBool(
-"OffensiveCombatIntercept_OverrideCollisionAvoidance",ń);if(ȵ.UpdateTargetInterval!=ó)ȵ.UpdateTargetInterval=ó;string ϵ=ȑ(Ć);if(ϵ=="closest")ȵ.TargetPriority=
-OffensiveCombatTargetPriority.Closest;else if(ϵ=="largest")ȵ.TargetPriority=OffensiveCombatTargetPriority.Largest;else if(ϵ=="smallest")ȵ.
-TargetPriority=OffensiveCombatTargetPriority.Smallest;else if(ϵ!="")ϴ.Add("AI Priority '"+Ć+"'? use Closest/Largest/Smallest");if(ą!=
-""){var Ϸ=new List<long>();ȵ.GetAttackPatternIds(Ϸ);var ϸ=new List<string>();long Ϲ=-1;foreach(var Ƃ in Ϸ){
-IMyAttackPatternComponent Ϻ;if(!ȵ.TryGetSelectedAttackPattern(Ƃ,out Ϻ))continue;string ȟ=Ϻ.AttackPatternName.ToString();ϸ.Add(ȟ);if(Ϲ<0&&ȑ(ȟ).
-Contains(ȑ(ą)))Ϲ=Ƃ;}if(Ϲ>=0){if(ȵ.SelectedAttackPattern!=Ϲ)ȵ.SelectedAttackPattern=Ϲ;}else ϴ.Add("AI Pattern '"+ą+
-"' not found. Have: "+string.Join(", ",ϸ));}}ć="AI set: "+ä.ToString("0")+" m/s, scan "+ó+"s"+(ą!=""?", "+ą:"")+(Ć!=""?", "+Ć:"")+(ϴ.Count>0?
-"\n  WARN: "+string.Join("\n  WARN: ",ϴ):"");W=ć.Split('\n')[0];}void ɋ(){ϻ();if(Ň)foreach(var ș in Ŝ){if(ș.Closed)continue;string ȷ
-=ș.BlockDefinition.TypeIdString;if(!(ȷ.Contains("FlightMovement")||ȷ.Contains("OffensiveCombat")||ȷ.Contains(
-"DefensiveCombat")))continue;ș.Enabled=true;if(ș.GetProperty("ActivateBehavior")!=null)ș.SetValueBool("ActivateBehavior",true);else{var ȍ
-=ș.GetActionWithName("ActivateBehavior_On");if(ȍ!=null)ȍ.Apply(ș);}}ɉ(š);}void Ǿ(){ǖ="";double ϼ=β(ǔ,"Leash",0,0,100000);
-GridTerminalSystem.GetBlocksOfType(ǘ,ȍ=>ȍ.IsSameConstructAs(Me)&&ȍ.IsFunctional&&ȍ.Enabled&&ȍ.EnableBroadcasting);IMyRadioAntenna Ͻ=null,ˡ
-=null;foreach(var ȍ in ǘ){if(ȍ.EntityId==ǉ)Ͻ=ȍ;if(ˡ==null||ȍ.Radius>ˡ.Radius)ˡ=ȍ;}if(ǉ!=0&&Ͻ==null){ǉ=0;Ǜ=false;Save();}
-if(Ͻ!=null&&Math.Abs(Ͻ.Radius-ǚ)>1){Ȓ("Antenna set by hand to "+Ͼ(Ͻ.Radius)+" - kept as its normal range");ǉ=0;Ǜ=true;Ͻ=
-null;Save();}float Ͽ=Ͻ!=null?Ǚ:(ˡ!=null?ˡ.Radius:0);double Ѐ=Math.Min(ǝ,Ͽ*0.8),Ё=Ѐ*Ѐ;Vector3D ʁ=Me.GetPosition();bool Ђ=
-false;foreach(var Ț in ǆ)if(!Ț.ǃ&&Ț.Ƌ>0&&Ț.Ʃ!="Docked"&&Vector3D.DistanceSquared(Ț.ǀ,ʁ)>Ё)if(!Ђ)Ǜ=false;if(Ͻ!=null){if(!Ђ||ϼ
-<=0){Ͻ.Radius=Ǚ;Ȓ("Antenna back to "+Ͼ(Ǚ)+(Ђ?" (leash off)":" - drones home"));ǉ=0;Save();return;}ǖ="Antenna: "+Ͼ(Ͻ.Radius
-)+" for leash "+Ͼ(ϼ)+" (normal "+Ͼ(Ǚ)+")"+(Ͻ.Radius<ϼ?" - CAPPED, below the leash":"");return;}if(ˡ==null||ϼ<=0)return;if
-(ˡ.Radius>=ϼ){ǖ="Antenna: "+Ͼ(ˡ.Radius)+" covers leash "+Ͼ(ϼ);return;}if(!Ђ||Ǜ){ǖ="Antenna: "+Ͼ(ˡ.Radius)+" (raised to "+
-Ͼ(ϼ*(1+ǜ))+" while drones are out)";return;}Ǚ=ˡ.Radius;ˡ.Radius=(float)(ϼ*(1+ǜ));ǚ=ˡ.Radius;ǉ=ˡ.EntityId;Ȓ("Antenna "+Ͼ(Ǚ
-)+" -> "+Ͼ(ǚ)+" for leash "+Ͼ(ϼ)+(ǚ<ϼ?" (block maximum)":""));Save();}static string Ͼ(double Ȼ)=>Ȼ>=1000?(Ȼ/1000).
-ToString("0.#")+" km":Ȼ.ToString("0")+" m";void Υ(MyIGCMessage Μ){if(!(Μ.Data is MyTuple<MyTuple<string,string,long,string,
-string,bool>,MyTuple<int,string,string,string>,MyTuple<Vector3D,double,long,Vector3D>>))return;var ɂ=(MyTuple<MyTuple<string,
-string,long,string,string,bool>,MyTuple<int,string,string,string>,MyTuple<Vector3D,double,long,Vector3D>>)Μ.Data;var ˁ=ɂ.Item1
-;if(ȑ(ˁ.Item1)!=ȑ(ø)||ˁ.Item2!=T)return;ǅ Ǫ=null;foreach(var Ț in ǆ)if(Ț.Ƃ==ˁ.Item3){Ǫ=Ț;break;}bool Ѓ=Ǫ==null;if(Ѓ){Ǫ=
-new ǅ();Ǫ.Ƃ=ˁ.Item3;Ǫ.Ʊ=µ;ǆ.Add(Ǫ);}bool Є=Ǫ.ǃ,Ѕ=Ǫ.ƽ==0,І=!Ǫ.ǂ;int Ї=Ǫ.ƻ;Ǫ.ƽ=Μ.Source;Ǫ.Ƌ=µ;Ǫ.ǃ=false;Ǫ.ǂ=ˁ.Item6;Ǫ.ƻ=Math.
-Max(0,Math.Min(3,ɂ.Item2.Item1));Ǫ.Ʃ=ɂ.Item2.Item2;Ǫ.ƪ=ɂ.Item2.Item3;Ǫ.ƭ=ɂ.Item2.Item4;Ǫ.ǀ=ɂ.Item3.Item1;Ǫ.Ʋ=ɂ.Item3.Item2;
-Ǫ.ƾ=ɂ.Item3.Item3;Ǫ.ǁ=ɂ.Item3.Item4;if(Ǫ.ƾ>ǈ)ǈ=Ǫ.ƾ;string Ј=ˁ.Item4,Љ=ˁ.Item5;if(!Ǫ.ǂ){Ǫ.Ƨ=Ј;Ǫ.ƨ=Њ(Љ)?"":Љ;}else if(Ѓ||Є
-||Ѕ||І){if(Ѓ||Є||Ǫ.Ƨ=="")Ǫ.Ƨ=Ј!=""&&!Ћ(Ј,Ǫ)?Ј:Ќ(Ǫ);else if(Ћ(Ǫ.Ƨ,Ǫ))Ǫ.Ƨ=Ќ(Ǫ);string Ο=Ѓ||Є?Љ:(Ǫ.ƨ!=""?Ǫ.ƨ:Љ);Ǫ.ƨ=!Њ(Ο)&&Ѝ(
-Ο)>=0&&!Ў(Ο,Ǫ)?ď[Ѝ(Ο)]:"";ǆ.RemoveAll(Ț=>Ț!=Ǫ&&Ț.ǃ&&ȑ(Ț.Ƨ)==ȑ(Ǫ.Ƨ));if(Ǫ.ƨ==""&&Ǫ.Ʀ=="")Ǫ.ƨ=Џ(Ǫ)??"";if(Ǫ.ƨ==""&&Ǫ.Ʀ==""
-&&Ǫ.ƻ<=1)Ǫ.ƨ=А(Ǫ)??"";}else if(!Њ(Љ)&&ȑ(Љ)!=ȑ(Ǫ.ƨ)&&µ-Ǫ.Ƴ>8){string ƪ=ȗ(Ǫ,Љ);if(ƪ!=""){Ȓ(Ǫ.Ƨ+": can't move to "+Љ+" ("+ƪ+
-") - kept "+(Ǫ.ƨ==""?"reserve":Ǫ.ƨ));Ǫ.Ʈ="Can't move to "+Љ+": "+ƪ;Ǫ.Ƴ=-99;}}if(Ǫ.Ɖ==0&&Ǫ.Ʃ=="Docked"&&Б(Ǫ)){Ǫ.Ɖ=++Ɨ;Save();}IGC.
-SendUnicastMessage(Ǫ.ƽ,I,Ǫ.Ɖ>0?Ǫ.Ɖ:100000+ǆ.IndexOf(Ǫ));if(Ѓ)Ȓ(Ǫ.Ƨ+" joined"+(Ǫ.ǂ?(Ǫ.ƨ!=""?" -> "+Ǫ.ƨ:" (reserve)"):" (hand-set "+Љ+")"));
-else if(Є)Ȓ(Ǫ.Ƨ+" is back");else if(Ї!=Ǫ.ƻ&&!Ѕ)Ȓ(Ǫ.Ƨ+": "+Ɓ[Ǫ.ƻ]+(Ǫ.ƪ!=""?" - "+Ǫ.ƪ:""));if(Ǫ.ǂ&&(Ј!=Ǫ.Ƨ||ȑ(Љ)!=ȑ(Ǫ.ƨ==""?
-"reserve":Ǫ.ƨ)))В(Ǫ);}static bool Г(string ɠ){string ȟ=ȑ(ɠ);return ȟ=="all"||ȟ=="any";}void Ȥ(List<IMyShipConnector>ȣ){var Д=new
-List<IMyShipConnector>();var Е=new HashSet<string>();foreach(var ƃ in ȣ){string Λ=ǳ(ƃ.CustomData,"Connect");if(Λ=="")
-continue;if(Г(Λ))Д.Add(ƃ);else Е.Add(ȑ(Λ));}var Ж=new List<IMyShipConnector>();var З=new HashSet<string>();int И=0;foreach(var ƃ
-in ȣ){string Λ=ȑ(ǳ(ƃ.CustomData,"Connect"));if(Λ!="charging"&&!Λ.StartsWith("charging_"))continue;И++;if(Λ=="charging"||!З
-.Add(Λ))Ж.Add(ƃ);}if(И>1)Д.AddRange(Ж);if(Д.Count==0)return;Д.Sort((ȍ,ș)=>{if(ȍ.Position.X!=ș.Position.X)return ȍ.
-Position.X-ș.Position.X;if(ȍ.Position.Y!=ș.Position.Y)return ȍ.Position.Y-ș.Position.Y;return ȍ.Position.Z-ș.Position.Z;});int ȟ
-=1,Й=1;foreach(var ƃ in Д){bool ϓ=ȑ(ǳ(ƃ.CustomData,"Connect")).StartsWith("charging");string К;do{К=ϓ?"Charging_"+Й++:Л(Ǔ
-,ȟ++);}while(Е.Contains(ȑ(К)));Е.Add(ȑ(К));ȸ(ƃ,"Connect",К);Ȓ(ƃ.CustomName+": DHC Connect -> "+К);}}bool ȳ(
-IMyShipConnector ƃ,Vector3D ȍ){var ɴ=ƃ.CubeGrid;double М=Math.Abs(Vector3D.Dot(ɴ.GridIntegerToWorld(ƃ.Max)-ɴ.GridIntegerToWorld(ƃ.Min),ȍ
-));return ɴ.CubeExists(ɴ.WorldToGridInteger(ƃ.GetPosition()+ȍ*(М/2+ɴ.GridSize)));}void Ȫ(IMyTerminalBlock ș,string ɓ){
-string Ο=("dhc"+ɓ).ToLower();var Н=new List<string>();foreach(var Λ in ș.CustomData.Replace("\r","").Split('\n')){int Ϫ=Λ.
-IndexOf('=');if(Ϫ<0||Λ.Substring(0,Ϫ).Replace(" ","").ToLower()!=Ο)Н.Add(Λ);}ș.CustomData=string.Join("\n",Н);}void ȸ(
-IMyTerminalBlock ș,string ɓ,string Ϭ){string Ο=("dhc"+ɓ).Replace(" ","").ToLower();var Φ=new List<string>(ș.CustomData.Replace("\r","").
-Split('\n'));string Χ="DHC "+ɓ+"="+Ϭ;for(int Ǟ=0;Ǟ<Φ.Count;Ǟ++){int Ϫ=Φ[Ǟ].IndexOf('=');if(Ϫ>=0&&Φ[Ǟ].Substring(0,Ϫ).Replace(
-" ","").ToLower()==Ο){Φ[Ǟ]=Χ;ș.CustomData=string.Join("\n",Φ);return;}}if(Φ.Count==1&&Φ[0].Trim()=="")Φ[0]=Χ;else Φ.Add(Χ);
-ș.CustomData=string.Join("\n",Φ);}static int Ȩ(string ɠ){string ȟ=ȑ(ɠ);for(int Ǟ=0;Ǟ<6;Ǟ++)if(ȟ==ȴ[Ǟ].ToLower())return Ǟ;
-return-1;}static Vector3D Ʉ(Vector3D Ƀ,MatrixD ș){Vector3D ɔ=Math.Abs(Vector3D.Dot(Ƀ,ș.Up))<0.5?ș.Up:ș.Forward;return Vector3D
-.Normalize(ɔ-Ƀ*Vector3D.Dot(ɔ,Ƀ));}MatrixD ɥ(IMyShipConnector ɤ){Vector3D Ȱ=-ŗ.WorldMatrix.Forward;return MatrixD.
-CreateWorld(ɤ.GetPosition(),Ȱ,Ʉ(Ȱ,ɤ.WorldMatrix));}static bool Њ(string ɂ){string ȟ=ȑ(ɂ);return ȟ==""||ȟ=="auto"||ȟ=="reserve";}int
-Ѝ(string Ȧ){string ț=ȑ(Ȧ);int Ǟ=Ď.IndexOf(ț),О,ɖ,Ͱ=-1,П=0;if(Ǟ>=0)return Ǟ;ț=ț.Replace("_","").Replace("-","");bool Р=int
-.TryParse(ț,out О);for(Ǟ=0;Ǟ<Ď.Count;Ǟ++){string ɂ=Ď[Ǟ].Replace("_","").Replace("-","");if(ɂ==ț)return Ǟ;int ȷ=ɂ.Length;
-while(ȷ>0&&char.IsDigit(ɂ[ȷ-1]))ȷ--;if(Р&&int.TryParse(ɂ.Substring(ȷ),out ɖ)&&ɖ==О){Ͱ=Ǟ;П++;}}return П==1?Ͱ:-1;}bool Ћ(string
-Ƨ,ǅ С){foreach(var Ț in ǆ)if(Ț!=С&&!Ț.ǃ&&ȑ(Ț.Ƨ)==ȑ(Ƨ))return true;return false;}bool Ў(string ƨ,ǅ С){foreach(var Ț in ǆ)
-if(Ț!=С&&!Ț.ǃ&&Ț.ƻ!=3&&(ȑ(Ț.ƨ)==ȑ(ƨ)&&Ț.ƨ!=""||ȑ(Ț.Ʀ)==ȑ(ƨ)&&Ț.Ʀ!=""))return true;return false;}string Ќ(ǅ С){for(int ȟ=1;
-ȟ<1000;ȟ++){string К=Т(ȟ);if(!Ћ(К,С)){ǆ.RemoveAll(Ț=>Ț!=С&&Ț.ǃ&&ȑ(Ț.Ƨ)==ȑ(К));return К;}}return"Drone-"+С.Ƃ;}string Т(int
-ȟ)=>Л(ǒ,ȟ);static string Л(string ʓ,int ȟ){int ȍ=ʓ.IndexOf('#');if(ȍ<0)return ʓ+ȟ;int ș=ȍ;while(ș<ʓ.Length&&ʓ[ș]=='#')ș++
-;return ʓ.Substring(0,ȍ)+ȟ.ToString().PadLeft(ș-ȍ,'0')+ʓ.Substring(ș);}void В(ǅ Ǫ){if(Ǫ.ƽ==0||µ-Ǫ.Ƴ<2)return;Ǫ.Ƴ=µ;IGC.
-SendUnicastMessage(Ǫ.ƽ,E,new MyTuple<string,string,string,string,string>(ø,T,Ǫ.Ƨ,Ǫ.ƨ,ǔ+"\n!"+Ǫ.Ʈ));Ǫ.Ʈ="";}void ǹ(){foreach(var Ǫ in ǆ){if
-(Ǫ.ǃ)continue;if(µ-Ǫ.Ƌ>ǋ){Ǫ.ǃ=true;Ȓ(Ǫ.Ƨ+" LOST (silent "+(ǋ/60).ToString("0.#")+" min)"+(Ǫ.ƨ!=""?" - "+Ǫ.ƨ+" released":
-""));if(Ǫ.ǂ){Ǫ.ƨ="";Ǫ.Ʀ="";}continue;}if(Ǫ.ǂ&&Ǫ.ƻ==3&&Ǫ.ƨ!=""){Ȓ(Ǫ.Ƨ+" nonfunctional - "+Ǫ.ƨ+" released");Ǫ.ƨ="";Ǫ.Ƴ=-99;В
-(Ǫ);}}foreach(var Ǫ in ǆ)Ǫ.Ǆ=!Ǫ.ǃ&&Ǫ.ƨ!=""&&Ў(Ǫ.ƨ,Ǫ);var У=ǆ.FindAll(Ț=>!Ț.ǃ&&Ț.ǂ&&Ț.ƨ==""&&Ț.Ʀ==""&&(Ț.ƻ<=1||Џ(Ț)!=null)
-&&Ț.ƽ!=0);У.Sort((ɖ,ɗ)=>ɖ.Ʋ!=ɗ.Ʋ?ɗ.Ʋ.CompareTo(ɖ.Ʋ):ɖ.Ʊ.CompareTo(ɗ.Ʊ));foreach(var Ǫ in У){string ɂ=Џ(Ǫ)??А(Ǫ);if(ɂ==null
-)continue;Ǫ.ƨ=ɂ;Ǫ.Ƴ=-99;Ȓ(Ǫ.Ƨ+" assigned "+ɂ);В(Ǫ);}}void Ǻ(){foreach(var Ǫ in ǆ){if(Ǫ.ǃ||!Ǫ.ǂ)continue;if(Ǫ.Ʀ!=""){int ț
-=Ď.IndexOf(ȑ(Ǫ.Ʀ));if(ț<0||!č[ț].IsWorking||Ǫ.ƻ==3)continue;Ǫ.ƨ=ď[ț];Ǫ.Ʀ="";Ǫ.Ű="";Ǫ.Ƴ=-99;Ȓ(Ǫ.ƨ+" works again - "+Ǫ.Ƨ+
-" takes it back");В(Ǫ);continue;}if(Ǫ.ƨ=="")continue;int Ǟ=Ď.IndexOf(ȑ(Ǫ.ƨ));if(Ǟ>=0&&(č[Ǟ].IsWorking||č[Ǟ].Status==
-MyShipConnectorStatus.Connected)){Ǫ.Ư=-1;continue;}if(Ǫ.Ư<0){Ǫ.Ư=µ;continue;}if(µ-Ǫ.Ư<10)continue;Ǫ.Ʀ=Ǫ.ƨ;Ǫ.ƨ="";Ǫ.Ư=-1;Ǫ.Ƴ=-99;Ȓ(Ǫ.Ʀ+
-" broken or missing - "+Ǫ.Ƨ+" waits at parking");В(Ǫ);}var ɇ=Me.CubeGrid.WorldVolume;foreach(var Ǫ in ǆ){if(Ǫ.ǃ||Ǫ.ƨ==""||Ǫ.Ʃ!="Holding"||µ-Ǫ.Ƌ
->15||µ-Ǫ.ư<60||Ǫ.ƻ>=2)continue;int Ǟ=Ď.IndexOf(ȑ(Ǫ.ƨ));if(Ǟ<0||!č[Ǟ].IsWorking||č[Ǟ].Status==MyShipConnectorStatus.
-Connected)continue;if(Vector3D.Distance(Ǫ.ǀ,ɇ.Center)-ɇ.Radius>ƛ)continue;Vector3D Ф=č[Ǟ].GetPosition();double Х=Ė[Ǟ]+20;if(ǆ.
-Exists(Ț=>Ț!=Ǫ&&!Ț.ǃ&&µ-Ț.Ƌ<15&&Ț.Ʃ!="Docked"&&Ț.Ʃ!="Holding"&&Ț.Ʃ!="Abort"&&Vector3D.Distance(Ț.ǀ,Ф)<Х))continue;Ǫ.ư=µ;Ȓ(Ǫ.ƨ+
-" empty - calling "+Ǫ.Ƨ+" in");ȓ("HOME",Ǫ.Ƨ);break;}}void ǻ(){var Ж=new List<int>();for(int Ǟ=0;Ǟ<č.Count;Ǟ++)if(!č[Ǟ].Closed&&č[Ǟ].
-IsWorking&&Ď[Ǟ].StartsWith("charging")&&Ě[Ǟ]!=2)Ж.Add(Ǟ);var Ц=new List<ǅ>();foreach(var Ǫ in ǆ){bool Ч=!Ǫ.ǃ&&Ǫ.ǂ&&Ǫ.ƨ==""&&Ǫ.ƻ<3
-&&Ǫ.Ʃ!="Out";if(!Ч){Ǫ.Ű="";Ǫ.Ƽ=-1;Ǫ.Ʒ=-1;}else if(Ǫ.ƽ!=0&&µ-Ǫ.Ƌ<15)Ц.Add(Ǫ);}if(ņ||(Ж.Count==0&&Ǖ==""))return;bool Ш=false
-;foreach(var Ǫ in Ц){var Ϛ=GridTerminalSystem.GetBlockWithId(Ǫ.Ƃ)as IMyProgrammableBlock;int Ϥ=-1;if(Ϛ!=null)foreach(int
-Ǟ in Ж)if(č[Ǟ].Status==MyShipConnectorStatus.Connected&&č[Ǟ].OtherConnector!=null&&č[Ǟ].OtherConnector.CubeGrid==Ϛ.
-CubeGrid){Ϥ=Ǟ;break;}if(µ-Ǫ.ƹ<30){if(Ϥ>=0)Ш=true;continue;}if(Ϥ>=0){if(Ǫ.Ʒ<0||ȑ(Ǫ.Ű)!=Ď[Ϥ]){Ǫ.Ű=ď[Ϥ];Ǫ.Ʒ=µ;}Ǫ.Ƹ=µ;}else{Ǫ.Ʒ=-1;
-if(Ǫ.Ű!=""&&(!Ж.Exists(Ǟ=>Ď[Ǟ]==ȑ(Ǫ.Ű))||µ-Ǫ.Ƹ>300))Ǫ.Ű="";}}bool Щ=false;foreach(int Ǟ in Ж){if(č[Ǟ].Status==
-MyShipConnectorStatus.Connected||Ц.Exists(Ț=>ȑ(Ț.Ű)==Ď[Ǟ]))continue;Щ=true;var ʑ=Ъ(Ц,Ǟ);if(ʑ==null)continue;ʑ.Ű=ď[Ǟ];ʑ.Ƹ=µ;ʑ.ƺ=-99;Ȓ(ʑ.Ƨ+
-" -> "+ʑ.Ű+" (charge "+Ы(ʑ)+"%)");}if(!Щ&&!Ш)foreach(int Ǟ in Ж){var Ϥ=Ц.Find(Ț=>ȑ(Ț.Ű)==Ď[Ǟ]&&Ț.Ʒ>=0);var ʑ=Ъ(Ц,Ǟ);if(Ϥ==null
-||ʑ==null||µ-Ϥ.Ʒ<ǐ)continue;if(Ц.Exists(Ț=>Ț.Ʒ>=0&&Ț.Ʋ>Ϥ.Ʋ&&µ-Ț.Ʒ>=ǐ))continue;if((Ы(Ϥ)<Ǎ&&Ы(ʑ)>=ǎ)||Ы(Ϥ)-Ы(ʑ)<Ǐ)continue;
-Ȓ(Ϥ.Ƨ+" leaves "+Ϥ.Ű+" ("+Ы(Ϥ)+"%) for "+ʑ.Ƨ+" ("+Ы(ʑ)+"%)");Ϥ.Ű="";Ϥ.Ʒ=-1;Ϥ.ƹ=µ;Ϥ.ƺ=-99;break;}foreach(var Ǫ in Ц)if(Ǫ.Ű
-!="")Ǫ.Ƽ=-1;foreach(var Ǫ in Ц){if(Ǫ.Ű==""&&Ǫ.Ƽ<0){int ȟ=0;while(ǆ.Exists(Ț=>Ț!=Ǫ&&Ț.Ƽ==ȟ))ȟ++;Ǫ.Ƽ=ȟ;}if(µ-Ǫ.ƺ<4)continue;
-Ǫ.ƺ=µ;IGC.SendUnicastMessage(Ǫ.ƽ,G,new MyTuple<string,string,string,Vector3D>(ø,T,Ǫ.Ű,Ь(Math.Max(0,Ǫ.Ƽ))));}}static int Ы
-(ǅ Ǫ)=>Ǫ.Ʋ<0?100:(int)(Ǫ.Ʋ*100);ǅ Ъ(List<ǅ>Ц,int ƨ){string Ⱥ=ȹ(ƨ);ǅ ˡ=null;foreach(var Ț in Ц){if(Ț.Ű!=""||µ-Ț.ƹ<30||(Ț.Ʀ
-!=""&&Ы(Ț)>=ǎ))continue;double ǁ=Ⱥ=="Up"?Ț.ǁ.X:Ⱥ=="Down"?Ț.ǁ.Z:Ț.ǁ.Y;if(ǁ<1.2)continue;if(ˡ==null||Ы(Ț)<Ы(ˡ))ˡ=Ț;}return ˡ
-;}Vector3D Ь(int Ƽ){MatrixD Ȼ=Me.WorldMatrix;Vector3D ɵ=Ĵ?ě:Ȼ.Up;Vector3D Э=Math.Abs(Vector3D.Dot(Ȼ.Forward,ɵ))<0.7?Ȼ.
-Forward:Ȼ.Up;Э=Vector3D.Normalize(Э-ɵ*Vector3D.Dot(Э,ɵ));Vector3D Ю=Vector3D.Cross(Э,ɵ);Vector3D ʓ=Ȼ.Translation;var ɴ=Ǖ.Split(
-':');double ɖ,ɗ,Я;if(ɴ.Length>=5&&ȑ(ɴ[0])=="gps"&&double.TryParse(ɴ[2],out ɖ)&&double.TryParse(ɴ[3],out ɗ)&&double.TryParse
-(ɴ[4],out Я))ʓ=new Vector3D(ɖ,ɗ,Я);else{bool а=false;foreach(var б in Ǖ.Split(',')){var ʑ=б.Trim().Split(new[]{' '},
-StringSplitOptions.RemoveEmptyEntries);double ɂ;if(ʑ.Length<2||!double.TryParse(ʑ[1],out ɂ))continue;string ț=ʑ[0].ToLower();Vector3D Ƅ=ț
-=="up"?ɵ:ț=="down"?-ɵ:ț=="forward"?Э:ț=="back"?-Э:ț=="right"?Ю:ț=="left"?-Ю:Vector3D.Zero;ʓ+=Ƅ*ɂ;а|=Ƅ!=Vector3D.Zero;}if(!
-а)ʓ+=ɵ*200;}int в=Ƽ%5;double ɼ=(в+1)/2*(в%2==1?1:-1);return ʓ+Ю*(ɼ*Ǒ)+Э*(Ƽ/5*Ǒ);}string ȹ(int Ǟ){if(Ě[Ǟ]==2)return"";
-string ȯ=ǳ(č[Ǟ].CustomData,"PadClass");if(ȯ!="")return ȑ(ȯ)=="up"?"Up":ȑ(ȯ)=="down"?"Down":ȑ(ȯ)=="side"?"Side":ȯ;Vector3D Ȱ=č[
-Ǟ].WorldMatrix.GetDirectionVector((Base6Directions.Direction)ę[Ǟ]);double ɂ=Vector3D.Dot(Ȱ,ě);return ɂ>0.7?"Up":ɂ<-0.7?
-"Down":"Side";}static bool г(string ƭ,string Ⱥ){string ȷ=ȑ(ƭ);return ȷ==""||ȷ=="any"||ȷ==ȑ(Ⱥ);}string А(ǅ Ǫ){var ρ=new List<
-int>();for(int Ǟ=0;Ǟ<č.Count;Ǟ++)ρ.Add(Ǟ);ρ.Sort((ȍ,ș)=>ȥ(Ď[ȍ],Ď[ș]));for(int д=0;д<(Ĵ?2:1);д++)foreach(int Ǟ in ρ){if(č[Ǟ]
-.Closed||!č[Ǟ].IsWorking)continue;if(Ď[Ǟ].StartsWith("charging"))continue;if(Ě[Ǟ]==2)continue;string Ⱥ=ȹ(Ǟ);if(д==0&&!г(Ǫ
-.ƭ,Ⱥ))continue;if(д==1&&Ⱥ!="Up"&&Ⱥ!="Side"&&Ⱥ!="Down")continue;double ǁ=Ⱥ=="Up"?Ǫ.ǁ.X:Ⱥ=="Down"?Ǫ.ǁ.Z:Ǫ.ǁ.Y;if(ǁ<1.2)
-continue;if(Ў(ď[Ǟ],null))continue;if(č[Ǟ].Status==MyShipConnectorStatus.Connected)continue;return ď[Ǟ];}return null;}void ȓ(
-string ƫ,string Ƭ){string ȷ=Ƭ==""?"all":ȑ(Ƭ);ǈ++;int ȟ=0;foreach(var Ǫ in ǆ){if(Ǫ.ǃ||!(ȷ=="all"||ȑ(Ǫ.Ƨ)==ȷ||(Ǫ.ƨ!=""&&ȑ(Ǫ.ƨ)==
-ȷ)))continue;Ǫ.ƫ=ƫ;Ǫ.ƿ=ǈ;Ǫ.ƴ=µ;Ǫ.Ƭ=ȷ;Ǫ.Ƶ=-99;ȟ++;}IGC.SendBroadcastMessage(B,new MyTuple<string,string,string,string,long
->(ø,T,ȷ,ƫ,ǈ));Ǽ();W=(ƫ=="LAUNCH"?"ATTACK ":"RECALL ")+ȷ+" sent to "+ȟ+" drone(s)";Ȓ(W);}void Ǽ(){foreach(var Ǫ in ǆ){if(Ǫ
-.ǃ||Ǫ.ƽ==0||Ǫ.ƿ==0||Ǫ.ƾ>=Ǫ.ƿ)continue;if(µ-Ǫ.ƴ>120||µ-Ǫ.Ƶ<4)continue;Ǫ.Ƶ=µ;IGC.SendUnicastMessage(Ǫ.ƽ,B,new MyTuple<
-string,string,string,string,long>(ø,T,Ǫ.Ƭ,Ǫ.ƫ,Ǫ.ƿ));}}string Џ(ǅ Ǫ){var Ϛ=GridTerminalSystem.GetBlockWithId(Ǫ.Ƃ)as
-IMyProgrammableBlock;if(Ϛ==null)return null;for(int Ǟ=0;Ǟ<č.Count;Ǟ++){var ȵ=č[Ǟ].OtherConnector;if(č[Ǟ].Status!=MyShipConnectorStatus.
-Connected||ȵ==null||ȵ.CubeGrid!=Ϛ.CubeGrid)continue;if(Ў(ď[Ǟ],Ǫ)||Ď[Ǟ].StartsWith("charging"))return null;return ď[Ǟ];}return
-null;}bool Б(ǅ Ǫ){var Ϛ=GridTerminalSystem.GetBlockWithId(Ǫ.Ƃ)as IMyProgrammableBlock;if(Ϛ==null)return false;foreach(var ɂ
-in č)if(ɂ.Status==MyShipConnectorStatus.Connected&&ɂ.OtherConnector!=null&&ɂ.OtherConnector.CubeGrid==Ϛ.CubeGrid)return
-true;return false;}string ȗ(ǅ Ǫ,string ƨ){int е=Ѝ(ƨ);if(е<0)return"no such dock";if(Ў(ď[е],Ǫ))return"taken";if(Ě[е]==2)
-return"facing unknown";if(Ď[е].StartsWith("charging"))return"charging dock";if(Ǫ.ƻ==3)return"drone nonfunctional";Ȓ(Ǫ.Ƨ+
-" moved "+(Ǫ.ƨ==""?"reserve":Ǫ.ƨ)+" -> "+ď[е]);Ǫ.ƨ=ď[е];Ǫ.Ƴ=-99;В(Ǫ);return"";}ǅ ȕ(string ɓ){string ț=ȑ(ɓ);foreach(var Ț in ǆ)if(
-ȑ(Ț.Ƨ)==ț)return Ț;foreach(var Ț in ǆ)if(Ț.ƨ!=""&&ȑ(Ț.ƨ)==ț)return Ț;return null;}void Ȓ(string Ȼ){Ǉ.Add(DateTime.Now.
-ToString("HH:mm")+" "+Ȼ);if(Ǉ.Count>60)Ǉ.RemoveAt(0);}void Ǥ()=>GridTerminalSystem.GetBlocksOfType(Ǘ,ș=>ș.IsSameConstructAs(Me)
-&&ș is IMyTextSurfaceProvider&&ǳ(ș.CustomData,"Display")!="");void с(){bool ж=µ-À>=3;if(ж)À=µ;foreach(var ș in Ǘ){if(ș.
-Closed)continue;string з=ȑ(ǳ(ș.CustomData,"Display"));int и=(int)β(ș.CustomData,"Screen",1,1,10);IMyTextSurface й;if(ș is
-IMyTextPanel)й=(IMyTextSurface)ș;else{var ο=(IMyTextSurfaceProvider)ș;if(и>ο.SurfaceCount)continue;й=ο.GetSurface(и-1);}й.
-ContentType=VRage.Game.GUI.TextPanel.ContentType.TEXT_AND_IMAGE;й.Font="Monospace";List<string>Φ;int к=0;if(з.StartsWith("roster"))
-{Φ=л();к=2;з="ROSTER";}else if(з.StartsWith("diag")||з.StartsWith("docks")){Φ=м();з="DIAG";}else if(з.StartsWith("log")){
-Φ=new List<string>(Ǉ);Φ.Reverse();з="LOG";}else{Φ=new List<string>{"Unknown DHC Display="+ǳ(ș.CustomData,"Display"),
-"Use Roster, Diag or Log"};з="?";}int о=ǳ(ș.CustomData,"Lines")!=""?(int)β(ș.CustomData,"Lines",15,3,200):н(й);int п=Math.Max(1,о-1-к),р=Math.Max
-(0,Φ.Count-к);long ɓ=ș.EntityId*10+и;int Ф;ĳ.TryGetValue(ɓ,out Ф);if(р<=п)Ф=0;else if(ж)Ф=Ф>=р-п?0:Math.Min(Ф+Math.Max(1,
-п/3),р-п);ĳ[ɓ]=Ф;var Ǩ=new StringBuilder();Ǩ.AppendLine(ø+" - "+з+(р>п?"  "+(Ф+1)+"-"+Math.Min(р,Ф+п)+"/"+р:""));for(int
-Ǟ=0;Ǟ<к&&Ǟ<Φ.Count;Ǟ++)Ǩ.AppendLine(Φ[Ǟ]);for(int Ǟ=к+Ф;Ǟ<Math.Min(Φ.Count,к+Ф+п);Ǟ++)Ǩ.AppendLine(Φ[Ǟ]);й.WriteText(Ǩ.
-ToString());}}static int н(IMyTextSurface ɠ){var т=ɠ.MeasureStringInPixels(new StringBuilder("Xg"),ɠ.Font,ɠ.FontSize);if(т.Y<1)
-return 15;float ˁ=ɠ.SurfaceSize.Y*(1-ɠ.TextPadding/50f);return Math.Max(3,(int)(ˁ/т.Y));}List<string>м(){var у=new List<string
->();var ф=new List<string>();foreach(var ʑ in ù.Split('\n'))if(ʑ.Trim()!="")ф.Add(ʑ.Replace("WARNING: ",""));if(!Ĵ)ф.Add(
-"Up is assumed ("+û+") - DHC PadClass=Up on a standard connector facing up, or DHC BaseUp=");if(ú.StartsWith("Estimated"))ф.Add(
-"Moving base without Remote Control - docking less precise");foreach(var Ț in ǆ){if(Ț.ǃ){ф.Add(Ț.Ƨ+": LOST");continue;}if(Ț.ƻ!=0)ф.Add(Ț.Ƨ+": "+Ɓ[Ț.ƻ]+(Ț.ƪ!=""?" - "+Ț.ƪ:""));if(Ț
-.Ǆ)ф.Add(Ț.Ƨ+": dock conflict on "+Ț.ƨ);if(Ț.ƨ!=""&&Ѝ(Ț.ƨ)<0)ф.Add(Ț.Ƨ+": asks for dock '"+Ț.ƨ+"' - no dock by that name"
-);if(Ћ(Ț.Ƨ,Ț))ф.Add(Ț.Ƨ+": two drones use this name - give one a different DHC Name=");if(Ț.ƿ>Ț.ƾ&&µ-Ț.ƴ<120)ф.Add(Ț.Ƨ+
-": hasn't confirmed "+(Ț.ƫ=="LAUNCH"?"ATTACK":"RECALL")+" yet");}у.Add(ф.Count==0?"No issues":"ISSUES ("+ф.Count+")");foreach(var Ǟ in ф)у.
-Add(" ! "+Ǟ);у.Add("");у.Add("Up: "+û+"   Velocity: "+ú);var ц=х();for(int Ǟ=1;Ǟ<ц.Count;Ǟ++)у.Add(ц[Ǟ]);foreach(var ч in ı
-)у.Add("Pad type "+ч.Key+": face "+ȴ[ч.Value]+" (from "+Ĳ[ч.Key]+")");var ϛ=ǔ.Split(new[]{'\n'},StringSplitOptions.
-RemoveEmptyEntries);у.Add("Drone defaults: "+ϛ.Length+" line(s)");foreach(var ɂ in ϛ)у.Add("   "+ɂ);у.Add("Script: "+Runtime.LastRunTimeMs
-.ToString("0.00")+" ms  "+Runtime.CurrentInstructionCount+"/"+Runtime.MaxInstructionCount+" instr");у.Add("Recent:");for(
-int Ǟ=Ǉ.Count-1;Ǟ>=0&&Ǟ>=Ǉ.Count-5;Ǟ--)у.Add("   "+Ǉ[Ǟ]);return у;}List<string>л(){var ш=new List<ǅ>(ǆ);ш.Sort((ȍ,ș)=>{int
-щ=ȍ.ǃ?2:ȍ.ƨ==""?1:0,ъ=ș.ǃ?2:ș.ƨ==""?1:0;if(щ!=ъ)return щ-ъ;return щ==0?ȥ(ȑ(ȍ.ƨ),ȑ(ș.ƨ)):ȥ(ȑ(ȍ.Ƨ),ȑ(ș.Ƨ));});var у=new
-List<string>();int ы=0,Ц=0,ǃ=0;foreach(var Ǫ in ш){if(Ǫ.ǃ)ǃ++;else if(Ǫ.ƨ=="")Ц++;else ы++;}у.Add("Docked crew "+ы+
-"  Reserve "+Ц+"  Lost "+ǃ);у.Add("NAME       DOCK     STATUS          STATE      BATT");Vector3D ʁ=Me.GetPosition();foreach(var Ǫ
-in ш){string ь=Ǫ.ǃ?Ɓ[4]:Ɓ[Ǫ.ƻ];if(Ǫ.Ǆ)ь="DOCK CONFLICT";string ϋ=Ǫ.Ʋ<0?"  -":(Ǫ.Ʋ*100).ToString("0").PadLeft(3)+"%";у.Add(
-э(Ǫ.Ƨ,10)+" "+э(Ǫ.ƨ!=""?Ǫ.ƨ:Ǫ.ǃ?"-":Ǫ.Ű!=""?"charge":"reserve",8)+" "+э(ь,15)+" "+э(Ǫ.ǃ?"":Ǫ.Ʃ,10)+" "+ϋ);double ю=µ-Ǫ.Ƌ;
-if(Ǫ.Ű!="")у.Add("   "+(Ǫ.Ʒ>=0?"on ":"going to ")+Ǫ.Ű);if(!Ǫ.ǃ&&Ǫ.ƪ!=""&&Ǫ.ƻ!=0)у.Add("   "+Ǫ.ƪ);if(!Ǫ.ǃ&&ю>15)у.Add(
-"   last heard "+я(ю)+" ago");if((Ǫ.ǃ||Ǫ.ƻ==3)&&Ǫ.ǀ!=Vector3D.Zero){у.Add("   "+(Vector3D.Distance(ʁ,Ǫ.ǀ)/1000).ToString("0.0")+
-" km  GPS:"+Ǫ.Ƨ+":"+Ǫ.ǀ.X.ToString("0")+":"+Ǫ.ǀ.Y.ToString("0")+":"+Ǫ.ǀ.Z.ToString("0")+":");}}if(ǆ.Count==0)у.Add(
-"(no drones heard yet)");return у;}string ѐ(int Ǟ)=>Ě[Ǟ]==2?"?":ȹ(Ǟ)+(Ě[Ǟ]==1?"?":"");List<string>х(){var у=new List<string>();var ρ=new List<
-int>();for(int Ǟ=0;Ǟ<č.Count;Ǟ++)ρ.Add(Ǟ);ρ.Sort((ȍ,ș)=>ȥ(Ď[ȍ],Ď[ș]));у.Add("Up: "+û);foreach(int Ǟ in ρ){if(č[Ǟ].Closed)
-continue;string ё=Ď[Ǟ].StartsWith("charging")?"(charging)":"free";foreach(var Ț in ǆ)if(!Ț.ǃ&&ȑ(Ț.ƨ!=""?Ț.ƨ:Ț.Ű)==Ď[Ǟ]){ё=Ț.Ƨ+(Ț
-.ƻ==3?"!":"");break;}у.Add(ď[Ǟ]+"  "+ё+"  "+č[Ǟ].Status);у.Add("   faces "+(Ě[Ǟ]==2?"?":ȴ[ę[Ǟ]])+" ("+đ[Ǟ]+")"+(ȹ(Ǟ)!=""?
-"  "+ȹ(Ǟ)+"-pad":"")+"  "+(č[Ǟ].Min==č[Ǟ].Max?"connector":"pad block")+"  approach "+Ė[Ǟ].ToString("0")+" m"+(Đ[Ǟ]!=""?
-"  group "+Đ[Ǟ]:""));}return у;}static string э(string ɠ,int ȟ){ɠ=ɠ??"";return ɠ.Length>=ȟ?ɠ.Substring(0,ȟ):ɠ.PadRight(ȟ);}static
-string я(double ɠ)=>ɠ<120?ɠ.ToString("0")+" s":ɠ<7200?(ɠ/60).ToString("0")+" min":(ɠ/3600).ToString("0.0")+" h";static string
-Ǵ(string έ){if(έ==null)return"";int Ǟ=έ.ToLower().IndexOf("[drone defaults");return Ǟ<0?έ:έ.Substring(0,Ǟ);}static string
-ζ(string έ){if(έ==null)return"";int Ǟ=έ.ToLower().IndexOf("[drone defaults");if(Ǟ<0)return"";int ђ=έ.IndexOf('\n',Ǟ);if(ђ
-<0)return"";string ѓ=έ.Substring(ђ+1);var Ǩ=new StringBuilder();foreach(var Λ in ѓ.Replace("\r","").Split('\n')){if(Λ.
-TrimStart().StartsWith("["))break;if(Λ.Trim()!="")Ǩ.Append(Λ.Trim()).Append('\n');}return Ǩ.ToString();}void Ȍ(){if(Runtime.
-UpdateFrequency==UpdateFrequency.Update1&&++ì<10){Echo(ö);return;}ì=0;var Ǩ=new StringBuilder();Ǩ.AppendLine("DHC Home v3.35");if(!Ċ&&!
-Ŕ){Ǩ.AppendLine("No role set. Add to this PB's Custom Data:");Ǩ.AppendLine(" Homebase:  DHC Homebase=<name>");Ǩ.
-AppendLine("            + DHC Connect=<dock> on each dock connector");Ǩ.AppendLine(" Drone:     DHC Homedest=<homebase name>");Ǩ.
-AppendLine("            DHC Connect=<dock>");}if(Ċ){Ǩ.AppendLine("== HOMEBASE: "+ø+" ==");if(ņ)Ǩ.AppendLine(
-"ATTACK LATCH ON - launching drones as they become ready (RECALL clears)");Ǩ.AppendLine("Key: "+(T==""?"none":"set")+"   Velocity: "+ú);Ǩ.AppendLine("Docks: "+č.Count+"   Up: "+û+(Ĵ?"":
-" - DHC PadClass=Up on a standard connector facing up"));for(int Ǟ=0;Ǟ<č.Count;Ǟ++)if(!č[Ǟ].Closed){string ё="";foreach(var Ț in ǆ)if(!Ț.ǃ&&Ț.ƨ!=""&&ȑ(Ț.ƨ)==Ď[Ǟ]){ё=" | "+Ț.Ƨ
-;break;}Ǩ.AppendLine(э(ď[Ǟ],8)+" | "+э(č[Ǟ].Status.ToString(),11)+" | "+э(ѐ(Ǟ),5)+" | "+э(č[Ǟ].Min==č[Ǟ].Max?"Connector":
-"Pad",9)+" | "+Ė[Ǟ].ToString("0")+" m"+(Đ[Ǟ]!=""?" | group "+Đ[Ǟ]:"")+ё);}int ы=0,Ц=0,ǃ=0,є=0;foreach(var Ț in ǆ){if(Ț.ǃ)ǃ++;
-else{if(Ț.ƨ=="")Ц++;else ы++;if(Ț.ƻ!=0)є++;}}Ǩ.AppendLine("Roster: "+ы+" docked crew, "+Ц+" reserve, "+ǃ+" lost"+(є>0?", "+є
-+" not ready/damaged":""));if(ǖ!="")Ǩ.AppendLine(ǖ);Ǩ.AppendLine("Status screens: "+Ǘ.Count+(Ǘ.Count==0?
-" (DHC Display=Roster / Diag on an LCD)":""));if(ù!="")Ǩ.Append(ù);}if(Ŕ){Ǩ.AppendLine("== DRONE "+(Ă!=""?Ă+" ":"")+"-> "+ü+" / "+(ý==""?"(no dock set)":ý)+
-" ==");Ǩ.AppendLine("PREFLIGHT: "+Ɓ[ô]);foreach(var Ȼ in ē)Ǩ.AppendLine("  "+Ȼ);foreach(var Ȼ in Ĕ)Ǩ.AppendLine("  WARN: "+Ȼ)
-;if(ô!=0&&ĕ.Count>0)Ǩ.AppendLine("  OK: "+string.Join("  ",ĕ));Ǩ.AppendLine("State: "+(Ș()&&ű==St.Idle?"Reserve (idle)":ű
-.ToString())+(Ș()&&Ű!=""?" - charger "+Ű:""));double ƌ=µ-Î;Ǩ.AppendLine("Homebase: "+(Ť?"KEY MISMATCH":Ţ?"signal "+ƌ.
-ToString("0.0")+"s ago":"no signal")+(Ţ&&!ţ&&!Ș()?"   DOCK NOT FOUND":""));if(!Ș())Ǩ.AppendLine("Docked orientation: "+(ʍ()?
-"learned":"NOT learned - dock here once"));if(ű==St.LaunchWait)Ǩ.AppendLine("Launch slot "+(ï+1)+" of "+ð+" - releasing in "+Math
-.Max(0,Ô-µ).ToString("0.0")+" s");if(ȁ()||Ȃ()){if(ß>=0)Ǩ.AppendLine((Ȃ()?"Out from dock: ":"Distance to dock: ")+ß.
-ToString("0.0")+" m");if(ȁ())Ǩ.AppendLine("Off-lane: "+à.ToString("0.00")+" m");if(ʲ!="")Ǩ.AppendLine("Route: "+ʲ);Ǩ.AppendLine(
-"Angle error: "+MathHelper.ToDegrees(Þ).ToString("0.0")+" deg");if(ȁ())Ǩ.AppendLine("Retries: "+ñ+"/"+Q);}if(ô==0){Ǩ.AppendLine(
-"Thrusters: "+Ř.Count+"  Gyros: "+Ś.Count+"  AI blocks: "+Ŝ.Count);Ǩ.AppendLine("Connector: "+(ŗ==null?"-":ŗ.CustomName+" ("+ŗ.Status
-+")"));}if(Ë>0)Ǩ.AppendLine("Leash: "+(Ë/1000).ToString("0.0")+" km");if(Ŭ.Count>0)Ǩ.AppendLine("Asteroids known: "+Ŭ.
-Count);if(ƀ.Count>0&&(ű==St.Abort||W.StartsWith("FAILED")||W.StartsWith("ABORT")||(ȁ()&&ñ>0))){Ǩ.AppendLine(
-"Trace (last flight home):");foreach(var ȷ in ƀ)Ǩ.AppendLine(" "+ȷ);}}if(ª!="")Ǩ.AppendLine(ª);if(W!="")Ǩ.AppendLine("Last: "+W);string ɠ=Ǩ.
-ToString();ö=ɠ;Echo(ɠ);if(Ŕ&&Ź.Count>0)foreach(var й in Ź){й.ContentType=VRage.Game.GUI.TextPanel.ContentType.TEXT_AND_IMAGE;й.
-WriteText(ɠ);}else{var й=Me.GetSurface(0);й.ContentType=VRage.Game.GUI.TextPanel.ContentType.TEXT_AND_IMAGE;й.WriteText(ɠ);}if(Ċ
-&&µ-ǌ>=1){ǌ=µ;с();}}void ї(out Vector3D ƃ,out Vector3D ƅ,out Vector3D Ɔ,out Vector3D Ƈ){var ɴ=Č.CubeGrid;MatrixD Ȼ=ɴ.
-WorldMatrix;Vector3I ѕ=ɴ.Min,і=ɴ.Max;ƃ=(ɴ.GridIntegerToWorld(ѕ)+ɴ.GridIntegerToWorld(і))*0.5;ƅ=Ȼ.Right*((і.X-ѕ.X+1)*ɴ.GridSize/2);Ɔ
-=Ȼ.Up*((і.Y-ѕ.Y+1)*ɴ.GridSize/2);Ƈ=Ȼ.Backward*((і.Z-ѕ.Z+1)*ɴ.GridSize/2);}double ј(){bool Х=Ţ&&Vector3D.Distance(Č.
-GetPosition(),ġ)-Ï<ƛ;if(!Х)ƙ=-1;else if(ƙ<0)ƙ=µ;return ƙ<0?0:µ-ƙ;}void Ȋ(){if(!Ɛ||Č==null||Č.Closed||Ō||ǧ()||µ-Ɵ<0.5)return;Ɵ=µ;
-Vector3D ƃ,ƅ,Ɔ,Ƈ;ї(out ƃ,out ƅ,out Ɔ,out Ƈ);bool Ɗ=ű==St.PreDock||ű==St.Align||ű==St.Creep;IGC.SendBroadcastMessage(H,new
+,MyTuple<double,double>>))continue;var ɓ=(MyTuple<MyTuple<string,string,MatrixD,Vector3D,Vector3D,Vector3D>,Vector3D,
+double,ImmutableArray<MyTuple<string,Vector3D,Vector3D,Vector3D,int,MyTuple<double,string>>>,MyTuple<double,double>>)έ.Data;
+var Ǳ=ɓ.Item1;if(ǽ()){if(Ǳ.Item2==ª){double ή=Vector3D.Distance(Me.GetPosition(),Ǳ.Item3.Translation);if(ċ!=""&&Ȟ(ċ)==Ȟ(Ǳ.
+Item1)&&ū!=έ.Source)Ŕ=true;if(ή<ë){ë=ή;ċ=Ǳ.Item1;ū=έ.Source;}}continue;}if(Ȟ(Ǳ.Item1)!=Ȟ(ÿ))continue;if(Ǳ.Item2!=ª){ŧ=true;
+continue;}ŧ=false;if(ť&&Ũ!=0&&έ.Source!=Ũ&&Á-Ñ<5){ì=Á;continue;}double ί=Á-Ñ;if(ť&&ί>0.05&&ί<2){Vector3D Ț=(Ǳ.Item4-Ġ)/ί;if(Ț.
+LengthSquared()>2500)Ț=Vector3D.Normalize(Ț)*50;ģ=ģ*0.5+Ț*0.5;}else if(ί>=2)ģ=Vector3D.Zero;Ũ=έ.Source;Ŭ=Ǳ.Item3;Ġ=Ǳ.Item4;ġ=Ǳ.Item5;
+Ģ=Ǳ.Item6;Ĥ=ɓ.Item2;Ò=ɓ.Item3;if(!ť)é=Á;Ñ=Á;ť=true;Ô=ɓ.Item5.Item1;Õ=ɓ.Item5.Item2;Ŧ=false;ŭ.Clear();Ů.Clear();ĕ.Clear();
+string ΰ=ɬ();foreach(var Ȩ in ɓ.Item4){if((Ȩ.Item5&15)==(int)MyShipConnectorStatus.Connected){ŭ.Add(Ȩ.Item1);Ů.Add(Ȩ.Item2);ĕ.
+Add(Ȩ.Item6.Item2);}if(Ȩ.Item1==ΰ){ĥ=Ȩ.Item2;Ħ=Ȩ.Item3;ħ=Ȩ.Item4;ð=Ȩ.Item5&15;ñ=Ȩ.Item5>>4;Ó=Ȩ.Item6.Item1;Ŧ=true;}}ʝ();}
+while(ř.HasPendingMessage){var έ=ř.AcceptMessage();if(ŗ&&έ.Source!=IGC.Me)α(έ);}while(IGC.UnicastListener.HasPendingMessage){
+var έ=IGC.UnicastListener.AcceptMessage();if(!ŗ)continue;if(έ.Tag==B)α(έ);else if(έ.Tag==J&&έ.Data is int){if(έ.Source==Ũ)ƙ
+=(int)έ.Data;}else if(έ.Tag==G&&έ.Data is MyTuple<string,string,string,Vector3D>){var Ƈ=(MyTuple<string,string,string,
+Vector3D>)έ.Data;if(Ȟ(Ƈ.Item1)==Ȟ(ÿ)&&Ƈ.Item2==ª&&έ.Source==Ũ)β(Ƈ.Item3,Ƈ.Item4);}else if(έ.Tag==E&&έ.Data is MyTuple<string,
+string,string,string,string>){var Ț=(MyTuple<string,string,string,string,string>)έ.Data;if(Ȟ(Ț.Item1)!=Ȟ(ÿ)||Ț.Item2!=ª)
+continue;if(Ũ!=0&&έ.Source!=Ũ)continue;γ(Ț.Item3,Ț.Item4,Ț.Item5);}}while(ƒ.HasPendingMessage){var έ=ƒ.AcceptMessage();if(ŗ&&έ.
+Source!=IGC.Me)δ(έ.Data);}while(Ŷ.HasPendingMessage){var έ=Ŷ.AcceptMessage();if(č&&έ.Source!=IGC.Me)ε(έ);}}void Ǥ(){ű=false;if
+(string.IsNullOrEmpty(Storage))return;var ζ=Storage.Split('\n');foreach(var η in ζ){var ʤ=η.Split('|');if(ʤ[0]=="L"&&ʤ.
+Length>=5){int ɧ,ɨ,θ;if(int.TryParse(ʤ[1],out ɧ)&&int.TryParse(ʤ[2],out ɨ)&&int.TryParse(ʤ[3],out θ)&&ι(ʤ[4])!=null)ǰ.Add(new
+κ{ǲ=new Vector3I(ɧ,ɨ,θ),ǳ=ι(ʤ[4]),λ=false});continue;}if(ʤ[0]=="A"&&ʤ.Length>=4){long.TryParse(ʤ[1],out ǎ);float.TryParse
+(ʤ[2],out Ǟ);float.TryParse(ʤ[3],out ǟ);continue;}if((ʤ[0]=="DH2"||ʤ[0]=="DH3")&&ʤ.Length>=4){Vector3D ɂ,ɥ;if(!μ(ʤ[2],out
+ɂ)||!μ(ʤ[3],out ɥ))continue;ā=ʤ[1];Ĩ=ɂ;ĩ=ɥ;ű=true;Ľ=false;Vector3D ν,ξ,ο;ũ=0;if(ʤ[0]=="DH3"&&ʤ.Length>=9)long.TryParse(ʤ[
+8],out ũ);if(ũ==0){ű=false;continue;}if(ʤ[0]=="DH3"&&ʤ.Length>=8&&ʤ[4]=="1"&&μ(ʤ[5],out ν)&&μ(ʤ[6],out ξ)&&μ(ʤ[7],out ο))
+{Ī=ν;ī=ξ;Ĭ=ο;Ľ=true;}}else if(ʤ[0]=="S"&&ʤ.Length>=4){long.TryParse(ʤ[1],out Ū);Ő=ʤ[2]=="1";ć=ʤ[3];ł=ʤ.Length>=5&&ʤ[4]==
+"1";ź=ʤ.Length>=6&&ʤ[5]=="1";}else if(ʤ[0]=="O"&&ʤ.Length>=2)long.TryParse(ʤ[1],out Ǎ);else if(ʤ[0]=="R"&&ʤ.Length>=6){var
+ǯ=new Ǌ();if(!long.TryParse(ʤ[1],out ǯ.ƅ))continue;ǯ.ƪ=ʤ[2];ǯ.ƫ=ʤ[3];ǯ.ǆ=ʤ[4]=="1";ǯ.Ǉ=ʤ[5]=="1";if(ʤ.Length>=7)ǯ.ų=ʤ[6];
+if(ʤ.Length>=8)int.TryParse(ʤ[7],out ǯ.ƌ);if(ʤ.Length>=9)ǯ.Ʃ=ʤ[8];ƚ=Math.Max(ƚ,ǯ.ƌ);ǯ.Ǝ=0;ǯ.ƴ=ǋ.Count;ǯ.ƾ=0;ǯ.Ƭ=
+"(not heard since reload)";ǋ.Add(ǯ);}}}void ǥ(bool π){string ρ=ȁ(Me.CustomData);string ς=ÿ,σ=Ā;bool τ=č,υ=ŗ;û=Ȁ(ρ,"Homebase");ÿ=Ȁ(ρ,"Homedest");Ā=
+Ȁ(ρ,"Connect");ª=Ȁ(ρ,"Key");Æ=φ(ρ,"Speed",60,5,100);Ç=φ(ρ,"Creep",0.5,0.1,3);Ê=φ(ρ,"AlignDist",100,0,5000);Ë=φ(ρ,
+"Lateral",0.5,0.1,5);Ì=φ(ρ,"LaunchClear",30,5,500);Í=φ(ρ,"LaunchSpeed",10,1,50);Ï=φ(ρ,"LaunchGap",3,0,60);Ð=φ(ρ,"LaunchSpacing",
+30,0,1000);ĺ=Ȁ(ρ,"LaunchGap")!="";Ļ=Ȁ(ρ,"LaunchSpacing")!="";Î=φ(ρ,"Leash",0,0,100000);È=φ(ρ,"AutoHome Damage",0,0,95);É=φ
+(ρ,"AutoHome Battery",0,0,95);ļ=χ(ρ,"DisableAI",true);Ŋ=χ(ρ,"LaunchAI",false);Ɠ=χ(ρ,"Peers",true);ƞ=φ(ρ,"Ring",500,50,
+10000);Ō=χ(ρ,"Combat",true);ŋ=χ(ρ,"Rename",true);ŷ=χ(ρ,"AI Setup",true);œ=χ(ρ,"Relocate",true);Ŏ=χ(ρ,"AutoHome Join",false);ç
+=φ(ρ,"AI Speed",30,5,1000);Ń=χ(ρ,"FirstDock",true);ń=χ(ρ,"Charge",true);Ņ=χ(ρ,"AmmoGate",true);ņ=χ(ρ,"AutoHome Ammo",true
+);Ň=χ(ρ,"AI Override",false);Ÿ=χ(ρ,"AI Precision",false);Ź=χ(ρ,"AI Avoid",true);ö=(int)φ(ρ,"AI Scan",5,1,120);Ĉ=Ȁ(ρ,
+"AI Pattern");ĉ=Ȁ(ρ,"AI Priority");ą=Ȁ(ρ,"Name");string ψ=Ȁ(ρ,"BlockPattern");Ć=ψ.Contains("<drone>")&&ψ.Contains("<block>")?ψ:
+"<drone> - <block>";string Έ=Ȁ(ρ,"DockPattern");ǘ=Έ!=""?Έ:"Dock-##";string ω=Ȁ(ρ,"NamePattern");Ǘ=ω!=""?ω:"Drone-##";ǐ=φ(ρ,"Lease",600,30,
+86400);ǒ=φ(ρ,"ChargeLeave",50,5,100);Ǔ=φ(ρ,"ChargeMin",25,0,95);ǔ=φ(ρ,"ChargeGap",20,0,90);Ǖ=φ(ρ,"ChargeStay",60,0,3600);ǚ=Ȁ(
+ρ,"Park");ǖ=φ(ρ,"ParkSpacing",40,10,500);Ǚ=ϊ(Me.CustomData);č=û!="";ŗ=ÿ!="";string ϋ=ρ.Replace("\r","");if(!π&&ϋ!=µ)º=
+"Config updated";if(Ȟ(ς)!=Ȟ(ÿ)||Ȟ(σ)!=Ȟ(Ā)){ť=false;Ŧ=false;Ũ=0;ģ=Vector3D.Zero;Þ=Á;if(Ȟ(ς)!=Ȟ(ÿ)&&!π){Ū=0;Ƃ.Clear();ů.Clear();Ě.Clear()
+;}}µ=ϋ;if(π||τ!=č||υ!=ŗ)ʏ();}void ǧ(bool ό){Ą="";if(!ŗ)return;var ȴ=new List<IMyShipController>();GridTerminalSystem.
+GetBlocksOfType(ȴ,Ȧ=>Ȧ.IsSameConstructAs(Me)&&Ȧ.IsFunctional);ď=null;foreach(var Ɔ in ȴ)if(Ɔ is IMyRemoteControl&&Ɔ.CustomName.Contains
+("[DHC]")){ď=Ɔ;break;}if(ď==null)foreach(var Ɔ in ȴ)if(Ɔ is IMyRemoteControl){ď=Ɔ;break;}if(ď==null&&ȴ.Count>0)ď=ȴ[0];if(
+ď==null)Ą+="No Remote Control or cockpit\n";Ż=ȴ;var ȵ=new List<IMyShipConnector>();GridTerminalSystem.GetBlocksOfType(ȵ,Ȧ
+=>Ȧ.IsSameConstructAs(Me)&&Ȁ(Ȧ.CustomData,"Connect")=="");Ś=null;foreach(var Ɔ in ȵ)if(Ɔ.CustomName.Contains("[DHC]")){Ś=Ɔ
+;break;}if(Ś==null&&ȵ.Count==1)Ś=ȵ[0];if(Ś==null)Ą+=ȵ.Count==0?"No connector\n":
+"Several connectors - add [DHC] to the docking one\n";GridTerminalSystem.GetBlocksOfType(ś,Ȧ=>Ȧ.IsSameConstructAs(Me));GridTerminalSystem.GetBlocksOfType(ŝ,Ȧ=>Ȧ.
+IsSameConstructAs(Me));GridTerminalSystem.GetBlocksOfType(Ş,Ȧ=>Ȧ.IsSameConstructAs(Me));for(int ǣ=0;ǣ<6;ǣ++)Ŝ[ǣ].Clear();if(ď!=null)
+foreach(var Ȳ in ś)Ŝ[(int)ď.WorldMatrix.GetClosestDirection(Ȳ.WorldMatrix.Backward)].Add(Ȳ);if(ś.Count==0)Ą+="No thrusters\n";
+if(ŝ.Count==0)Ą+="No gyros\n";if(Ā=="")Ą+="Set 'DHC Connect=<dock>' (or auto) in this PB's Custom Data\n";var ύ=new List<
+IMyFunctionalBlock>();GridTerminalSystem.GetBlocksOfType(ύ,Ȧ=>Ȧ.IsSameConstructAs(Me)&&ώ(Ȧ));ş=ύ;var Ϗ=new List<IMyTimerBlock>();
+GridTerminalSystem.GetBlocksOfType(Ϗ,Ȧ=>Ȧ.IsSameConstructAs(Me)&&Ȧ.CustomName.Contains("[DHC]"));š=Ţ=ţ=Ť=null;foreach(var Ȳ in Ϗ){string Ȭ
+=Ȳ.CustomName.ToLower();if(Ȭ.Contains("homing"))š=Ȳ;else if(Ȭ.Contains("docked"))Ţ=Ȳ;else if(Ȭ.Contains("failed"))ţ=Ȳ;
+else if(Ȭ.Contains("launched"))Ť=Ȳ;}GridTerminalSystem.GetBlocksOfType(Ž,Ȧ=>Ȧ.IsSameConstructAs(Me));GridTerminalSystem.
+GetBlocksOfType(ž,Ȧ=>Ȧ.IsSameConstructAs(Me));GridTerminalSystem.GetBlocksOfType(ſ,Ȧ=>Ȧ.IsSameConstructAs(Me));GridTerminalSystem.
+GetBlocksOfType(ƀ,Ȧ=>Ȧ.IsSameConstructAs(Me));Ɓ.Clear();if(ď!=null){var ϐ=new List<IMyCameraBlock>();GridTerminalSystem.GetBlocksOfType
+(ϐ,Ȧ=>Ȧ.IsSameConstructAs(Me));foreach(var Ɔ in ϐ){Ɔ.EnableRaycast=true;Ɓ.Add(Ɔ);}}ϑ();if(ό)ʂ();}void ϑ(){ż.Clear();ż.Add
+(Me.GetSurface(0));var ϒ=new List<IMyTerminalBlock>();GridTerminalSystem.GetBlocksOfType(ϒ,Ȧ=>Ȧ.IsSameConstructAs(Me)&&Ȧ
+is IMyTextSurfaceProvider&&Ȧ!=Me&&Ȧ.CustomName.Contains("[DHC"));foreach(var Ȧ in ϒ){var ϓ=(IMyTextSurfaceProvider)Ȧ;
+string Ȭ=Ȧ.CustomName;if(Ȧ is IMyTextPanel&&Ȭ.Contains("[DHC]")){ż.Add((IMyTextSurface)Ȧ);continue;}int ǣ=0;while((ǣ=Ȭ.IndexOf
+("[DHC:",ǣ))>=0){int ϔ=Ȭ.IndexOf(']',ǣ);int ϕ;if(ϔ>ǣ&&int.TryParse(Ȭ.Substring(ǣ+4,ϔ-ǣ-4),out ϕ)&&ϕ>=1&&ϕ<=ϓ.SurfaceCount
+)ż.Add(ϓ.GetSurface(ϕ-1));ǣ+=4;}}}void ʂ()=>GridTerminalSystem.GetBlocksOfType(Š,Ȧ=>Ȧ.IsSameConstructAs(Me));static bool
+ώ(IMyTerminalBlock Ȧ){string Ȳ=Ȧ.BlockDefinition.TypeIdString;return Ȳ.Contains("FlightMovement")||Ȳ.Contains(
+"OffensiveCombat")||Ȳ.Contains("DefensiveCombat")||Ȳ.Contains("BasicMission")||Ȳ.Contains("PathRecorder");}static string[]Ɇ={"Forward",
+"Backward","Left","Right","Up","Down"};void Ǫ(){Ė.Clear();ė.Clear();Ę.Clear();if(!ŗ){ø=0;ŕ=false;return;}bool ϖ=false,ɵ=false;if(ď
+==null||ď.Closed){Ė.Add("MISSING: Remote Control");ϖ=true;}else if(!ď.IsFunctional){Ė.Add("DAMAGED: "+ď.CustomName);ϖ=true
+;}else Ę.Add("Control");if(Ś==null||Ś.Closed){Ė.Add(Ą.Contains("Several connectors")?
+"MISSING: tag the docking connector [DHC]":"MISSING: Connector");ϖ=true;}else if(!Ś.IsFunctional){Ė.Add("DAMAGED: "+Ś.CustomName);ϖ=true;}else Ę.Add("Connector");
+int ʅ=0;foreach(var ϗ in ŝ)if(!ϗ.Closed&&ϗ.IsFunctional)ʅ++;if(ʅ==0){Ė.Add(ŝ.Count==0?"MISSING: Gyroscope":
+"DAMAGED: all gyroscopes");ϖ=true;}else Ę.Add("Gyros "+ʅ);double å=ď!=null&&!ď.Closed?Math.Max(1,ď.CalculateShipMass().PhysicalMass):1;if(ď!=null
+&&!ď.Closed){var Ϙ=new List<string>();double ϙ=double.MaxValue;for(int ǣ=0;ǣ<6;ǣ++){double Ȳ=0;foreach(var ʇ in Ŝ[ǣ])if(!ʇ
+.Closed&&ʇ.IsFunctional)Ȳ+=ʇ.MaxThrust;if(Ȳ<=0)Ϙ.Add(Ɇ[ǣ]);ϙ=Math.Min(ϙ,Ȳ/å);}if(Ϙ.Count>0){Ė.Add(
+"MISSING thrust toward: "+string.Join(", ",Ϙ));ϖ=true;}else{Ę.Add("Thrust 6/6");if(ϙ<2)ė.Add("Weak thrust in one direction ("+ϙ.ToString("0.0")+
+" m/s2) - slow docking");}Vector3D Ϛ=ď.GetNaturalGravity();double ϛ=Ϛ.Length();if(ϛ>0.5){double Ϝ=ʈ(-Ϛ/ϛ,ϛ);if(Ϝ<1.0){Ė.Add(
+"Can't hover: lift "+Ϝ.ToString("0.00")+"x weight");ϖ=true;}else if(Ϝ<1.5)ė.Add("Lift only "+Ϝ.ToString("0.0")+
+"x weight - may not hover loaded");}}bool ϝ=false;foreach(var Ϟ in ž){if(Ϟ.Closed||!Ϟ.IsFunctional)continue;var ϟ=Ϟ as IMyBatteryBlock;if(ϟ!=null?ϟ.
+CurrentStoredPower>0:Ϟ.MaxOutput>0)ϝ=true;}if(!ϝ){Ė.Add("MISSING: Power (battery / reactor / engine)");ϖ=true;}else Ę.Add("Power");bool Ϡ=
+false;foreach(var Ț in Ž)if(!Ț.Closed&&Ț.IsFunctional&&Ț.Enabled&&Ț.EnableBroadcasting)Ϡ=true;if(!Ϡ){Ė.Add(Ž.Count==0?
+"MISSING: Antenna":"Antenna off, damaged or not broadcasting");ɵ=true;}else Ę.Add("Antenna");if(Ō){bool ϡ=false,ɇ=false,Ϣ=false;foreach(
+var Ȧ in ş){if(Ȧ.Closed||!Ȧ.IsFunctional)continue;string Ȳ=Ȧ.BlockDefinition.TypeIdString;if(Ȳ.Contains("FlightMovement"))ϡ
+=true;if(Ȳ.Contains("OffensiveCombat"))ɇ=true;if(Ȧ.GetProperty("ActivateBehavior")!=null||Ȧ.GetActionWithName(
+"ActivateBehavior_On")!=null)Ϣ=true;}if(!ϡ){Ė.Add("MISSING: AI Flight (Move) block");ɵ=true;}else Ę.Add("AI Flight");if(!ɇ){Ė.Add(
+"MISSING: AI Offensive (Combat) block");ɵ=true;}else Ę.Add("AI Offensive");if(!Ŋ&&Ť==null)ė.Add("No [DHC] Launched timer - AI won't turn on after launch");
+foreach(var Ȧ in ş){var ϣ=Ȧ as IMyFlightMovementBlock;if(ϣ==null||ϣ.Closed)continue;double ϓ=ŷ?ç:ϣ.SpeedLimit;if(ϓ<15)ė.Add(
+"AI Flight speed limit "+ϓ.ToString("0")+" m/s - drone will be slow in combat");}if(ŷ)Ę.Add("AI setup "+ç.ToString("0")+"m/s scan "+ö+"s");if(Ŋ
+&&(ϡ||ɇ)&&!Ϣ)ė.Add("Script can't switch AI behavior on here - keep a [DHC] Launched timer");int ʢ=0;foreach(var Ϥ in ſ)if(
+!Ϥ.Closed&&Ϥ.IsFunctional)ʢ++;if(ʢ==0)ė.Add("No weapons - AI Offensive has nothing to fire");else Ę.Add("Weapons "+ʢ);}if
+(Ā==""){Ė.Add("Not set: DHC Connect (dock name or auto)");ɵ=true;}int ϥ=0;foreach(var Ɔ in Ɓ)if(!Ɔ.Closed&&Ɔ.IsFunctional
+)ϥ++;if(ϥ==0)ė.Add("No camera - can't see asteroids on the way home");else Ę.Add("Cameras "+ϥ);if(ŏ)ė.Add("Attached ("+Ϧ+
+") - waiting for release");if(ǽ())ė.Add("Looking for a homebase (Homedest=auto)");else if(ŧ)ė.Add("KEY MISMATCH with homebase '"+ÿ+"'");else if(Á
+-ì<10)ė.Add("Two homebases named '"+ÿ+"' with the same key - ignoring the second. Rename one.");else if(!ť||Á-Ñ>10)ė.Add(
+"No signal from homebase '"+ÿ+"'");else if(!ȥ()&&!Ŧ)ė.Add("Dock '"+Ā+"' not found on homebase");else if(!ȥ()&&ñ==2)ė.Add("Dock '"+Ā+
+"' facing UNKNOWN - won't approach it (set DHC Face=)");else if(!ȥ()&&ñ==1)ė.Add("Dock '"+Ā+"' facing is a guess (unconfirmed)");if(ȥ())ė.Add(Ȟ(Ā)=="auto"?
+"Waiting for the homebase to assign a dock":"Reserve - no dock assigned");if(!Ǭ())foreach(var Ȧ in Ş)if(!Ȧ.Closed&&Ȧ.ChargeMode==ChargeMode.Recharge){ė.Add(
+"Battery on Recharge: "+Ȧ.CustomName);break;}var ϧ=new List<string>();foreach(var ȧ in ƀ)if(!ȧ.Closed&&ȧ.IsFunctional)ϧ.Add(ȧ.Channel.ToString(
+));if(ϧ.Count>0)Ę.Add("Relays ch "+string.Join("/",ϧ));bool Ϩ=false;ă="";if(Ņ){var ϩ=new List<IMyProgrammableBlock>();
+GridTerminalSystem.GetBlocksOfType(ϩ,Ȧ=>Ȧ!=Me&&Ȧ.IsSameConstructAs(Me));foreach(var Ϫ in ϩ){string Ț=Ȁ(Ϫ.CustomData,"AmmoStatus").Trim().
+ToUpper();if(Ț!=""){ă=Ț.Split(' ')[0];break;}}if(ă=="EMPTY"){Ė.Add("OUT OF AMMO - reload first");Ϩ=true;}else if(ă=="LOW")ė.Add
+("Ammo low");}if(Ń&&!ł){Ė.Add("NEVER DOCKED - dock once at a DHC dock first");Ϩ=true;}if(!ϖ&&!ɵ){ø=0;Ő=true;}else if(!Ő)ø
+=1;else ø=ϖ?3:2;if(ŏ&&ø==0)ø=1;if(Ϩ&&ø==0)ø=1;ŕ=ϖ;}string Ȃ(){string Ȳ=Ȁ(ȁ(Me.CustomData),"Connector Type");if(Ȳ!="")
+return Ȳ;if(ď==null||Ś==null||ď.Closed||Ś.Closed)return"";var ɓ=ď.WorldMatrix.GetClosestDirection(Ś.WorldMatrix.Forward);
+return ɓ==Base6Directions.Direction.Down?"Up":ɓ==Base6Directions.Direction.Up?"Down":"Side";}bool ǽ()=>Ȟ(ÿ)=="auto";bool ȥ(){
+string Ɔ=Ȟ(Ā);return Ɔ=="auto"||Ɔ=="reserve";}bool ϫ()=>ą!=""||ȥ()||ź;string Ϧ="";bool Ǩ(){Ϧ="";if(!χ(ȁ(Me.CustomData),
+"IgnoreMerge",false)){var Ϭ=new List<IMyShipMergeBlock>();GridTerminalSystem.GetBlocksOfType(Ϭ,Ȧ=>Ȧ.IsSameConstructAs(Me));foreach(
+var Ɍ in Ϭ)if(!Ɍ.Closed&&Ɍ.IsConnected){Ϧ="merge block '"+Ɍ.CustomName+"' is locked";return true;}}var ϭ=new List<
+IMyProgrammableBlock>();GridTerminalSystem.GetBlocksOfType(ϭ,Ȧ=>Ȧ!=Me&&Ȧ.IsSameConstructAs(Me));foreach(var Ϯ in ϭ)if(Ȁ(ȁ(Ϯ.CustomData),
+"Homebase")!=""){Ϧ="joined to homebase PB '"+Ϯ.CustomName+"'";return true;}return false;}void ȍ(){ê=Á;if(!ŗ||ǽ()||ŏ)return;double
+ʖ=0,ʗ=0;foreach(var Ȧ in Ş)if(!Ȧ.Closed){ʖ+=Ȧ.CurrentStoredPower;ʗ+=Ȧ.MaxStoredPower;}string ƪ=ϫ()?ą:Me.CubeGrid.
+CustomName;string Ƭ=!ȥ()?Ŵ.ToString():!ő?"Out":Ŵ==St.Idle?"Reserve":Ŵ.ToString();if(Ŵ==St.Idle&&!ő)Ƭ="Out";else if((Ŵ==St.Abort||Ŵ
+==St.Idle)&&!Ǭ()&&ő&&!ȥ()&&Ɨ&&!Ż.Exists(Ɔ=>!Ɔ.Closed&&Ɔ.IsUnderControl))Ƭ="Holding";string ƭ=Ė.Count==0?"":Ė.Count==1?Ė[0]
+:Ė[0]+" (+"+(Ė.Count-1)+")";IGC.SendBroadcastMessage(C,new MyTuple<MyTuple<string,string,long,string,string,bool>,MyTuple
+<int,string,string,string>,MyTuple<Vector3D,double,long,Vector3D>>(new MyTuple<string,string,long,string,string,bool>(ÿ,ª
+,Me.EntityId,ƪ,Ā,ϫ()),new MyTuple<int,string,string,string>(ø,Ƭ,ƭ,Ȃ()),new MyTuple<Vector3D,double,long,Vector3D>(Me.
+GetPosition(),ʗ>0?ʖ/ʗ:-1,Ū,ʎ())));}void α(MyIGCMessage έ){if(!(έ.Data is MyTuple<string,string,string,string,long>))return;var Ɔ=(
+MyTuple<string,string,string,string,long>)έ.Data;if(Ȟ(Ɔ.Item1)!=Ȟ(ÿ)||Ɔ.Item2!=ª)return;if(Ũ==0||έ.Source!=Ũ)return;if(Ɔ.Item5
+<=Ū)return;string Ȳ=Ɔ.Item3;bool ɭ=Ȳ=="all"||(ą!=""&&Ȳ==Ȟ(ą))||Ȳ==Ȟ(Ā)||Ȳ==Ȟ(Me.CubeGrid.CustomName);if(!ɭ)return;Ū=Ɔ.
+Item5;if(Ɔ.Item4=="LAUNCH")Ȝ();else if(Ɔ.Item4=="HOME"){if(Ŵ==St.Docked)ő=true;else ȝ("Recall from homebase");}ȍ();}void γ(
+string ƪ,string ƫ,string ϯ){if(ŏ)return;string ϰ=ą,ϱ=Ā;bool Ȱ=ϯ!=null&&ϯ.StartsWith(I);int ϳ=ϲ(ϯ,Ȱ);string ϴ=ƫ==""?"reserve":ƫ
+;bool ϵ=Ȟ(ƪ)!=Ȟ(ϰ),Ϸ=Ȟ(ϴ)!=Ȟ(ϱ);if(ϵ)Ǿ("Name",ƪ);if(Ϸ)Ǿ("Connect",ϴ);if(!ϵ&&!Ϸ&&ϳ==0)return;ǥ(false);º="";if(ϳ>0)º=ϳ+
+" default setting(s) from homebase. ";if(ϵ){ǿ(ć!=""?ć:ϰ,ą);º+="Named "+ą+". ";}if(Ϸ){ľ=false;if(!ȥ()){ų="";Ŀ=false;if(Ŵ==St.Parking){ɛ(true);ǫ(St.Idle);}}º+=
+ȥ()?"Reserve (no usable pad)":"Dock "+Ā;if(Ȏ()){if(ȥ())ɻ("Dock taken away - reserve");else{Ü=Á;ɽ=false;ô=0;ǫ(St.Transit);
+}}else if(Ŵ==St.Idle&&!Ǭ()&&ő&&!ȥ())ȝ("Promoted to dock "+Ā);}int ϸ=ϯ.LastIndexOf("\n!");if(ϸ>=0&&ϸ+2<ϯ.Length)º=ϯ.
+Substring(ϸ+2);ǧ(false);Ǫ();ȍ();}void Ϻ(){if(!ļ)return;foreach(var Ȧ in ş){if(Ȧ.Closed)continue;bool Ϲ=Ȧ.BlockDefinition.
+TypeIdString.Contains("OffensiveCombat");if(Ȧ.Enabled==Ϲ)continue;Ȧ.Enabled=Ϲ;if(!Ϲ)continue;if(Ȧ.GetProperty("ActivateBehavior")!=
+null)Ȧ.SetValueBool("ActivateBehavior",true);else{var Ț=Ȧ.GetActionWithName("ActivateBehavior_On");if(Ț!=null)Ț.Apply(Ȧ);}}}
+void β(string ƫ,Vector3D ϻ){if(!ȥ()||ŏ||!ő||ȏ()||Ŵ==St.LaunchWait)return;var ɇ=Ǭ()?Ś.OtherConnector:null;string ʒ=ɇ!=null?Ȁ(
+ɇ.CustomData,"Connect"):"";if(ƫ!=""){Ŀ=false;ľ=false;bool ϼ=Ȟ(ƫ)!=Ȟ(ų);if(ϼ){if(Ȏ()||Ŵ==St.Parking){ɛ(true);ǫ(St.Idle);}ʀ
+(ƫ);}if(Ŵ==St.Idle&&!Ǭ()&&(ϼ||Á-Ù>30)){Ù=Á;ȝ("Charging at "+ƫ);}return;}Ŀ=true;Ĳ=ϻ;if(Ǭ()){if(Ŵ==St.Docked&&Ȟ(ʒ).
+StartsWith("charging")){ų=ʒ;ľ=true;º="Giving up "+ʒ;Ȓ();}return;}if(ų!=""){if(Ȏ()){ɛ(true);ǫ(St.Idle);}ʀ("");}if(Ŵ==St.Idle){Ϻ();
+if(Vector3D.Distance(Me.GetPosition(),ϻ)>40&&Á-Ú>10)Ͻ();}else if(Ŵ==St.Parking&&Vector3D.Distance(ĳ,ϻ)>25)Ͻ();}void Ͻ(){Ú=
+Á;var ȧ=ď as IMyRemoteControl;if(ȧ==null||ȧ.Closed||ŕ){º="Can't fly to parking - holding here";return;}foreach(var Ɔ in Ż
+)if(!Ɔ.Closed&&Ɔ.IsUnderControl)return;ɛ(true);foreach(var Ȳ in ś)if(!Ȳ.Closed)Ȳ.Enabled=true;ĳ=Ĳ;ȧ.ClearWaypoints();ȧ.
+AddWaypoint(ĳ,"DHC Park");ȧ.FlightMode=FlightMode.OneWay;ȧ.SetCollisionAvoidance(true);ȧ.SetDockingMode(false);ȧ.SpeedLimit=(float)
+Æ;ȧ.SetAutoPilotEnabled(true);º="Flying to parking";ǫ(St.Parking);}void Ȕ(){var ȧ=ď as IMyRemoteControl;if(ȧ==null||ȧ.
+Closed||Ś==null||Ś.Closed){Ȑ("Lost Remote Control or connector");return;}if(Ǭ()){ɛ(null);ǫ(St.Docked);return;}Ϻ();double ɓ=
+Vector3D.Distance(ȧ.GetPosition(),ĳ);â=ɓ;if(ɓ<10||Û>900||(Û>2&&!ȧ.IsAutoPilotEnabled)){ɛ(true);ǫ(St.Idle);º=ɓ<40?
+"Parked - waiting for a charger":"Parking flight stopped - will retry";}}void ɻ(string ƭ){if(ǽ())ɼ();else Ϻ();ɛ(true);ő=true;º=ƭ+" - holding position";ǫ
+(St.Idle);}int ϲ(string ϯ,bool Ȱ){if(string.IsNullOrEmpty(ϯ))return 0;int Ȭ=0;foreach(var Ͼ in ϯ.Split('\n')){int Ͽ=Ͼ.
+IndexOf('=');if(Ͽ<0)continue;string Ȩ=Ͼ.Substring(0,Ͽ).Trim();if(Ȩ.Length<4||!Ȩ.ToLower().StartsWith("dhc"))continue;Ȩ=Ȩ.
+Substring(3).Trim();string Ѐ=Ȟ(Ȩ);if(Ѐ=="homebase"||Ѐ=="homedest"||Ѐ=="connect"||Ѐ=="name"||Ѐ=="key")continue;string Ё=Ͼ.
+Substring(Ͽ+1).Trim();string Ђ=Ȁ(ȁ(Me.CustomData),Ȩ);if(!Ȱ&&Ђ!="")continue;if(Ђ==Ё)continue;Ǿ(Ȩ,Ё);Ȭ++;}return Ȭ;}void Ǿ(string ɤ
+,string Ѓ){string ΰ=("dhc"+ɤ).Replace(" ","").ToLower();var ζ=new List<string>(Me.CustomData.Replace("\r","").Split('\n')
+);int Є=ζ.Count;for(int ǣ=0;ǣ<ζ.Count;ǣ++)if(ζ[ǣ].Trim().ToLower().StartsWith("[drone defaults")){Є=ǣ;break;}string η=
+"DHC "+ɤ+"="+Ѓ;for(int ǣ=0;ǣ<Є;ǣ++){int Ͽ=ζ[ǣ].IndexOf('=');if(Ͽ<0)continue;if(ζ[ǣ].Substring(0,Ͽ).Replace(" ","").ToLower()==
+ΰ){ζ[ǣ]=η;Me.CustomData=string.Join("\n",ζ);return;}}if(ζ.Count==1&&ζ[0].Trim()=="")ζ[0]=η;else ζ.Insert(Є,η);Me.
+CustomData=string.Join("\n",ζ);}void ǿ(string ϰ,string Ѕ){if(!ŋ||Ѕ==""||ŏ)return;if(Me.CubeGrid.CustomName!=Ѕ)Me.CubeGrid.
+CustomName=Ѕ;int Ȩ=Ć.IndexOf("<block>");string І=Ć.Substring(0,Ȩ),Ї=Ć.Substring(Ȩ+7);string ȩ=І.Replace("<drone>",Ѕ),Ȫ=Ї.Replace(
+"<drone>",Ѕ);bool Ј=ϰ!=""&&ϰ!=Ѕ;string Љ=Ј?І.Replace("<drone>",ϰ):"",Њ=Ј?Ї.Replace("<drone>",ϰ):"";var ȫ=new List<
+IMyTerminalBlock>();GridTerminalSystem.GetBlocksOfType(ȫ,Ȧ=>Ȧ.IsSameConstructAs(Me));foreach(var Ȧ in ȫ){string Ȭ=Ȧ.CustomName;string Ȯ=
+ȭ(Ȭ,ȩ,Ȫ);if(Ȯ==null&&Ј)Ȯ=ȭ(Ȭ,Љ,Њ);if(Ȯ==null)Ȯ=Ȭ;string ΰ=ȩ+Ȯ+Ȫ;if(Ȭ!=ΰ)Ȧ.CustomName=ΰ;}ć=Ѕ;}static string ȭ(string Ȭ,
+string ȩ,string Ȫ){if(ȩ.Length+Ȫ.Length==0||Ȭ.Length<ȩ.Length+Ȫ.Length)return null;if(Ȭ.StartsWith(ȩ)&&Ȭ.EndsWith(Ȫ))return Ȭ.
+Substring(ȩ.Length,Ȭ.Length-ȩ.Length-Ȫ.Length);return null;}void Б(){if(!ŷ){Ċ="";return;}var Ћ=new List<string>();foreach(var Ȧ
+in ş){if(Ȧ.Closed||!Ȧ.IsFunctional)continue;var ϡ=Ȧ as IMyFlightMovementBlock;if(ϡ!=null){if(Math.Abs(ϡ.SpeedLimit-ç)>0.5)
+ϡ.SpeedLimit=(float)ç;if(ϡ.PrecisionMode!=Ÿ)ϡ.PrecisionMode=Ÿ;if(ϡ.CollisionAvoidance!=Ź)ϡ.CollisionAvoidance=Ź;continue;
+}var ɇ=Ȧ as IMyOffensiveCombatBlock;if(ɇ==null)continue;if(ɇ.GetProperty(
+"OffensiveCombatIntercept_OverrideCollisionAvoidance")!=null)ɇ.SetValueBool("OffensiveCombatIntercept_OverrideCollisionAvoidance",Ň);if(ɇ.UpdateTargetInterval!=ö)ɇ.
+UpdateTargetInterval=ö;string Ќ=Ȟ(ĉ);if(Ќ=="closest")ɇ.TargetPriority=OffensiveCombatTargetPriority.Closest;else if(Ќ=="largest")ɇ.
+TargetPriority=OffensiveCombatTargetPriority.Largest;else if(Ќ=="smallest")ɇ.TargetPriority=OffensiveCombatTargetPriority.Smallest;
+else if(Ќ!="")Ћ.Add("AI Priority '"+ĉ+"'? use Closest/Largest/Smallest");if(Ĉ!=""){var Ѝ=new List<long>();ɇ.
+GetAttackPatternIds(Ѝ);var Ў=new List<string>();long Џ=-1;foreach(var ƅ in Ѝ){IMyAttackPatternComponent А;if(!ɇ.TryGetSelectedAttackPattern
+(ƅ,out А))continue;string Ȭ=А.AttackPatternName.ToString();Ў.Add(Ȭ);if(Џ<0&&Ȟ(Ȭ).Contains(Ȟ(Ĉ)))Џ=ƅ;}if(Џ>=0){if(ɇ.
+SelectedAttackPattern!=Џ)ɇ.SelectedAttackPattern=Џ;}else Ћ.Add("AI Pattern '"+Ĉ+"' not found. Have: "+string.Join(", ",Ў));}}Ċ="AI set: "+ç.
+ToString("0")+" m/s, scan "+ö+"s"+(Ĉ!=""?", "+Ĉ:"")+(ĉ!=""?", "+ĉ:"")+(Ћ.Count>0?"\n  WARN: "+string.Join("\n  WARN: ",Ћ):"");º=
+Ċ.Split('\n')[0];}void ɜ(){Б();if(Ŋ)foreach(var Ȧ in ş){if(Ȧ.Closed)continue;string Ȳ=Ȧ.BlockDefinition.TypeIdString;if(!
+(Ȳ.Contains("FlightMovement")||Ȳ.Contains("OffensiveCombat")||Ȳ.Contains("DefensiveCombat")))continue;Ȧ.Enabled=true;if(Ȧ
+.GetProperty("ActivateBehavior")!=null)Ȧ.SetValueBool("ActivateBehavior",true);else{var Ț=Ȧ.GetActionWithName(
+"ActivateBehavior_On");if(Ț!=null)Ț.Apply(Ȧ);}}ɚ(Ť);}void ȋ(){Ǜ="";double В=φ(Ǚ,"Leash",0,0,100000);GridTerminalSystem.GetBlocksOfType(ǝ,Ț=>Ț
+.IsSameConstructAs(Me)&&Ț.IsFunctional&&Ț.Enabled&&Ț.EnableBroadcasting);IMyRadioAntenna Г=null,ͽ=null;foreach(var Ț in ǝ
+){if(Ț.EntityId==ǎ)Г=Ț;if(ͽ==null||Ț.Radius>ͽ.Radius)ͽ=Ț;}if(ǎ!=0&&Г==null){ǎ=0;Ǡ=false;Save();}if(Г!=null&&Math.Abs(Г.
+Radius-ǟ)>1){ȟ("Antenna set by hand to "+Д(Г.Radius)+" - kept as its normal range");ǎ=0;Ǡ=true;Г=null;Save();}float Е=Г!=null?
+Ǟ:(ͽ!=null?ͽ.Radius:0);double Ж=Math.Min(Ǣ,Е*0.8),З=Ж*Ж;Vector3D ʒ=Me.GetPosition();bool И=false;foreach(var ȧ in ǋ)if(!ȧ
+.Ǉ&&ȧ.Ǝ>0&&ȧ.Ƭ!="Docked"&&Vector3D.DistanceSquared(ȧ.Ǆ,ʒ)>З)if(!И)Ǡ=false;if(Г!=null){if(!И||В<=0){Г.Radius=Ǟ;ȟ(
+"Antenna back to "+Д(Ǟ)+(И?" (leash off)":" - drones home"));ǎ=0;Save();return;}Ǜ="Antenna: "+Д(Г.Radius)+" for leash "+Д(В)+" (normal "+Д
+(Ǟ)+")"+(Г.Radius<В?" - CAPPED, below the leash":"");return;}if(ͽ==null||В<=0)return;if(ͽ.Radius>=В){Ǜ="Antenna: "+Д(ͽ.
+Radius)+" covers leash "+Д(В);return;}if(!И||Ǡ){Ǜ="Antenna: "+Д(ͽ.Radius)+" (raised to "+Д(В*(1+ǡ))+" while drones are out)";
+return;}Ǟ=ͽ.Radius;ͽ.Radius=(float)(В*(1+ǡ));ǟ=ͽ.Radius;ǎ=ͽ.EntityId;ȟ("Antenna "+Д(Ǟ)+" -> "+Д(ǟ)+" for leash "+Д(В)+(ǟ<В?
+" (block maximum)":""));Save();}static string Д(double Ɍ)=>Ɍ>=1000?(Ɍ/1000).ToString("0.#")+" km":Ɍ.ToString("0")+" m";void ε(MyIGCMessage
+έ){if(!(έ.Data is MyTuple<MyTuple<string,string,long,string,string,bool>,MyTuple<int,string,string,string>,MyTuple<
+Vector3D,double,long,Vector3D>>))return;var ɓ=(MyTuple<MyTuple<string,string,long,string,string,bool>,MyTuple<int,string,string,
+string>,MyTuple<Vector3D,double,long,Vector3D>>)έ.Data;var Ǳ=ɓ.Item1;if(Ȟ(Ǳ.Item1)!=Ȟ(û)||Ǳ.Item2!=ª)return;Ǌ ǯ=null;foreach(
+var ȧ in ǋ)if(ȧ.ƅ==Ǳ.Item3){ǯ=ȧ;break;}bool Й=ǯ==null;if(Й){ǯ=new Ǌ();ǯ.ƅ=Ǳ.Item3;ǯ.ƴ=Á;ǋ.Add(ǯ);}bool К=ǯ.Ǉ,Л=ǯ.ǁ==0,М=!ǯ.
+ǆ;int Н=ǯ.ƾ;ǯ.ǁ=έ.Source;ǯ.Ǝ=Á;ǯ.Ǉ=false;ǯ.ǆ=Ǳ.Item6;ǯ.ƾ=Math.Max(0,Math.Min(3,ɓ.Item2.Item1));ǯ.Ƭ=ɓ.Item2.Item2;ǯ.ƭ=ɓ.
+Item2.Item3;ǯ.ư=ɓ.Item2.Item4;ǯ.Ǆ=ɓ.Item3.Item1;ǯ.Ƶ=ɓ.Item3.Item2;ǯ.ǂ=ɓ.Item3.Item3;ǯ.ǅ=ɓ.Item3.Item4;if(ǯ.ǂ>Ǎ)Ǎ=ǯ.ǂ;string О
+=Ǳ.Item4,П=Ǳ.Item5;if(!ǯ.ǆ){ǯ.ƪ=О;ǯ.ƫ=Р(П)?"":П;}else if(Й||К||Л||М){if(Й||К||ǯ.ƪ=="")ǯ.ƪ=О!=""&&!С(О,ǯ)?О:Т(ǯ);else if(С
+(ǯ.ƪ,ǯ))ǯ.ƪ=Т(ǯ);string ΰ=Й||К?П:(ǯ.ƫ!=""?ǯ.ƫ:П);ǯ.ƫ=!Р(ΰ)&&У(ΰ)>=0&&!Ф(ΰ,ǯ)?Ē[У(ΰ)]:"";ǋ.RemoveAll(ȧ=>ȧ!=ǯ&&ȧ.Ǉ&&Ȟ(ȧ.ƪ)
+==Ȟ(ǯ.ƪ));if(ǯ.ƫ==""&&ǯ.Ʃ=="")ǯ.ƫ=Х(ǯ)??"";if(ǯ.ƫ==""&&ǯ.Ʃ==""&&ǯ.ƾ<=1)ǯ.ƫ=Ц(ǯ)??"";}else if(!Р(П)&&Ȟ(П)!=Ȟ(ǯ.ƫ)&&Á-ǯ.ƶ>8)
+{string ƭ=Ȥ(ǯ,П);if(ƭ!=""){ȟ(ǯ.ƪ+": can't move to "+П+" ("+ƭ+") - kept "+(ǯ.ƫ==""?"reserve":ǯ.ƫ));ǯ.Ʊ="Can't move to "+П+
+": "+ƭ;ǯ.ƶ=-99;}}if(ǯ.ƌ==0&&ǯ.Ƭ=="Docked"&&Ч(ǯ)){ǯ.ƌ=++ƚ;Save();}IGC.SendUnicastMessage(ǯ.ǁ,J,ǯ.ƌ>0?ǯ.ƌ:100000+ǋ.IndexOf(ǯ))
+;if(Й)ȟ(ǯ.ƪ+" joined"+(ǯ.ǆ?(ǯ.ƫ!=""?" -> "+ǯ.ƫ:" (reserve)"):" (hand-set "+П+")"));else if(К)ȟ(ǯ.ƪ+" is back");else if(Н
+!=ǯ.ƾ&&!Л)ȟ(ǯ.ƪ+": "+Ƅ[ǯ.ƾ]+(ǯ.ƭ!=""?" - "+ǯ.ƭ:""));if(ǯ.ǆ&&(О!=ǯ.ƪ||Ȟ(П)!=Ȟ(ǯ.ƫ==""?"reserve":ǯ.ƫ)))Ш(ǯ);}static bool Щ(
+string ɱ){string Ȭ=Ȟ(ɱ);return Ȭ=="all"||Ȭ=="any";}void ȶ(List<IMyShipConnector>ȵ){var Ъ=new List<IMyShipConnector>();var Ы=
+new HashSet<string>();foreach(var Ɔ in ȵ){string ά=Ȁ(Ɔ.CustomData,"Connect");if(ά=="")continue;if(Щ(ά))Ъ.Add(Ɔ);else Ы.Add(
+Ȟ(ά));}var Ь=new List<IMyShipConnector>();var Э=new HashSet<string>();int Ю=0;foreach(var Ɔ in ȵ){string ά=Ȟ(Ȁ(Ɔ.
+CustomData,"Connect"));if(ά!="charging"&&!ά.StartsWith("charging_"))continue;Ю++;if(ά=="charging"||!Э.Add(ά))Ь.Add(Ɔ);}if(Ю>1)Ъ.
+AddRange(Ь);if(Ъ.Count==0)return;Ъ.Sort((Ț,Ȧ)=>{if(Ț.Position.X!=Ȧ.Position.X)return Ț.Position.X-Ȧ.Position.X;if(Ț.Position.Y!=
+Ȧ.Position.Y)return Ț.Position.Y-Ȧ.Position.Y;return Ț.Position.Z-Ȧ.Position.Z;});int Ȭ=1,Я=1;foreach(var Ɔ in Ъ){bool ϧ=
+Ȟ(Ȁ(Ɔ.CustomData,"Connect")).StartsWith("charging");string а;do{а=ϧ?"Charging_"+Я++:б(ǘ,Ȭ++);}while(Ы.Contains(Ȟ(а)));Ы.
+Add(Ȟ(а));ɉ(Ɔ,"Connect",а);ȟ(Ɔ.CustomName+": DHC Connect -> "+а);}}bool Ʌ(IMyShipConnector Ɔ,Vector3D Ț){var ʅ=Ɔ.CubeGrid;
+double в=Math.Abs(Vector3D.Dot(ʅ.GridIntegerToWorld(Ɔ.Max)-ʅ.GridIntegerToWorld(Ɔ.Min),Ț));return ʅ.CubeExists(ʅ.
+WorldToGridInteger(Ɔ.GetPosition()+Ț*(в/2+ʅ.GridSize)));}void ȼ(IMyTerminalBlock Ȧ,string ɤ){string ΰ=("dhc"+ɤ).ToLower();var г=new List<
+string>();foreach(var ά in Ȧ.CustomData.Replace("\r","").Split('\n')){int Ͽ=ά.IndexOf('=');if(Ͽ<0||ά.Substring(0,Ͽ).Replace(
+" ","").ToLower()!=ΰ)г.Add(ά);}Ȧ.CustomData=string.Join("\n",г);}void ɉ(IMyTerminalBlock Ȧ,string ɤ,string Ѓ){string ΰ=(
+"dhc"+ɤ).Replace(" ","").ToLower();var ζ=new List<string>(Ȧ.CustomData.Replace("\r","").Split('\n'));string η="DHC "+ɤ+"="+Ѓ;
+for(int ǣ=0;ǣ<ζ.Count;ǣ++){int Ͽ=ζ[ǣ].IndexOf('=');if(Ͽ>=0&&ζ[ǣ].Substring(0,Ͽ).Replace(" ","").ToLower()==ΰ){ζ[ǣ]=η;Ȧ.
+CustomData=string.Join("\n",ζ);return;}}if(ζ.Count==1&&ζ[0].Trim()=="")ζ[0]=η;else ζ.Add(η);Ȧ.CustomData=string.Join("\n",ζ);}
+static int Ⱥ(string ɱ){string Ȭ=Ȟ(ɱ);for(int ǣ=0;ǣ<6;ǣ++)if(Ȭ==Ɇ[ǣ].ToLower())return ǣ;return-1;}static Vector3D ɕ(Vector3D ɔ,
+MatrixD Ȧ){Vector3D ɥ=Math.Abs(Vector3D.Dot(ɔ,Ȧ.Up))<0.5?Ȧ.Up:Ȧ.Forward;return Vector3D.Normalize(ɥ-ɔ*Vector3D.Dot(ɥ,ɔ));}
+MatrixD ɶ(IMyShipConnector ɵ){Vector3D ɂ=-Ś.WorldMatrix.Forward;return MatrixD.CreateWorld(ɵ.GetPosition(),ɂ,ɕ(ɂ,ɵ.WorldMatrix)
+);}static bool Р(string ɓ){string Ȭ=Ȟ(ɓ);return Ȭ==""||Ȭ=="auto"||Ȭ=="reserve";}int У(string ȸ){string Ȩ=Ȟ(ȸ);int ǣ=đ.
+IndexOf(Ȩ),д,ɧ,Ύ=-1,е=0;if(ǣ>=0)return ǣ;Ȩ=Ȩ.Replace("_","").Replace("-","");bool ж=int.TryParse(Ȩ,out д);for(ǣ=0;ǣ<đ.Count;ǣ++
+){string ɓ=đ[ǣ].Replace("_","").Replace("-","");if(ɓ==Ȩ)return ǣ;int Ȳ=ɓ.Length;while(Ȳ>0&&char.IsDigit(ɓ[Ȳ-1]))Ȳ--;if(ж
+&&int.TryParse(ɓ.Substring(Ȳ),out ɧ)&&ɧ==д){Ύ=ǣ;е++;}}return е==1?Ύ:-1;}bool С(string ƪ,Ǌ з){foreach(var ȧ in ǋ)if(ȧ!=з&&!
+ȧ.Ǉ&&Ȟ(ȧ.ƪ)==Ȟ(ƪ))return true;return false;}bool Ф(string ƫ,Ǌ з){foreach(var ȧ in ǋ)if(ȧ!=з&&!ȧ.Ǉ&&ȧ.ƾ!=3&&(Ȟ(ȧ.ƫ)==Ȟ(ƫ)
+&&ȧ.ƫ!=""||Ȟ(ȧ.Ʃ)==Ȟ(ƫ)&&ȧ.Ʃ!=""))return true;return false;}string Т(Ǌ з){for(int Ȭ=1;Ȭ<1000;Ȭ++){string а=и(Ȭ);if(!С(а,з)
+){ǋ.RemoveAll(ȧ=>ȧ!=з&&ȧ.Ǉ&&Ȟ(ȧ.ƪ)==Ȟ(а));return а;}}return"Drone-"+з.ƅ;}string и(int Ȭ)=>б(Ǘ,Ȭ);static string б(string ʤ
+,int Ȭ){int Ț=ʤ.IndexOf('#');if(Ț<0)return ʤ+Ȭ;int Ȧ=Ț;while(Ȧ<ʤ.Length&&ʤ[Ȧ]=='#')Ȧ++;return ʤ.Substring(0,Ț)+Ȭ.ToString
+().PadLeft(Ȧ-Ț,'0')+ʤ.Substring(Ȧ);}void ǹ(){foreach(var ǯ in ǋ){if(ǯ.ǀ<=0||ǯ.ǁ==0||ǯ.Ǉ)continue;if(Á-ǯ.ƶ<2)continue;Ш(ǯ)
+;ǯ.ǀ--;if(ǯ.ǀ==0)ǯ.ǉ=false;}}void Ш(Ǌ ǯ){if(ǯ.ǁ==0||Á-ǯ.ƶ<2)return;ǯ.ƶ=Á;IGC.SendUnicastMessage(ǯ.ǁ,E,new MyTuple<string,
+string,string,string,string>(û,ª,ǯ.ƪ,ǯ.ƫ,(ǯ.ǉ?I+"\n":"")+Ǚ+"\n!"+ǯ.Ʊ));ǯ.Ʊ="";}void Ȇ(){foreach(var ǯ in ǋ){if(ǯ.Ǉ)continue;if
+(Á-ǯ.Ǝ>ǐ){ǯ.Ǉ=true;ȟ(ǯ.ƪ+" LOST (silent "+(ǐ/60).ToString("0.#")+" min)"+(ǯ.ƫ!=""?" - "+ǯ.ƫ+" released":""));if(ǯ.ǆ){ǯ.ƫ=
+"";ǯ.Ʃ="";}continue;}if(ǯ.ǆ&&ǯ.ƾ==3&&ǯ.ƫ!=""){ȟ(ǯ.ƪ+" nonfunctional - "+ǯ.ƫ+" released");ǯ.ƫ="";ǯ.ƶ=-99;Ш(ǯ);}}foreach(var
+ǯ in ǋ)ǯ.ǈ=!ǯ.Ǉ&&ǯ.ƫ!=""&&Ф(ǯ.ƫ,ǯ);var й=ǋ.FindAll(ȧ=>!ȧ.Ǉ&&ȧ.ǆ&&ȧ.ƫ==""&&ȧ.Ʃ==""&&(ȧ.ƾ<=1||Х(ȧ)!=null)&&ȧ.ǁ!=0);й.Sort((
+ɧ,ɨ)=>ɧ.Ƶ!=ɨ.Ƶ?ɨ.Ƶ.CompareTo(ɧ.Ƶ):ɧ.ƴ.CompareTo(ɨ.ƴ));foreach(var ǯ in й){string ɓ=Х(ǯ)??Ц(ǯ);if(ɓ==null)continue;ǯ.ƫ=ɓ;ǯ
+.ƶ=-99;ȟ(ǯ.ƪ+" assigned "+ɓ);Ш(ǯ);}}void ȇ(){foreach(var ǯ in ǋ){if(ǯ.Ǉ||!ǯ.ǆ)continue;if(ǯ.Ʃ!=""){int Ȩ=đ.IndexOf(Ȟ(ǯ.Ʃ)
+);if(Ȩ<0||!Đ[Ȩ].IsWorking||ǯ.ƾ==3)continue;ǯ.ƫ=Ē[Ȩ];ǯ.Ʃ="";ǯ.ų="";ǯ.ƶ=-99;ȟ(ǯ.ƫ+" works again - "+ǯ.ƪ+" takes it back");Ш
+(ǯ);continue;}if(ǯ.ƫ=="")continue;int ǣ=đ.IndexOf(Ȟ(ǯ.ƫ));if(ǣ>=0&&(Đ[ǣ].IsWorking||Đ[ǣ].Status==MyShipConnectorStatus.
+Connected)){ǯ.Ʋ=-1;continue;}if(ǯ.Ʋ<0){ǯ.Ʋ=Á;continue;}if(Á-ǯ.Ʋ<10)continue;ǯ.Ʃ=ǯ.ƫ;ǯ.ƫ="";ǯ.Ʋ=-1;ǯ.ƶ=-99;ȟ(ǯ.Ʃ+
+" broken or missing - "+ǯ.ƪ+" waits at parking");Ш(ǯ);}var ɘ=Me.CubeGrid.WorldVolume;foreach(var ǯ in ǋ){if(ǯ.Ǉ||ǯ.ƫ==""||ǯ.Ƭ!="Holding"||Á-ǯ.Ǝ
+>15||Á-ǯ.Ƴ<60||ǯ.ƾ>=2)continue;int ǣ=đ.IndexOf(Ȟ(ǯ.ƫ));if(ǣ<0||!Đ[ǣ].IsWorking||Đ[ǣ].Status==MyShipConnectorStatus.
+Connected)continue;if(Vector3D.Distance(ǯ.Ǆ,ɘ.Center)-ɘ.Radius>ƞ)continue;Vector3D к=Đ[ǣ].GetPosition();double л=ę[ǣ]+20;if(ǋ.
+Exists(ȧ=>ȧ!=ǯ&&!ȧ.Ǉ&&Á-ȧ.Ǝ<15&&ȧ.Ƭ!="Docked"&&ȧ.Ƭ!="Holding"&&ȧ.Ƭ!="Abort"&&Vector3D.Distance(ȧ.Ǆ,к)<л))continue;ǯ.Ƴ=Á;ȟ(ǯ.ƫ+
+" empty - calling "+ǯ.ƪ+" in");Ƞ("HOME",ǯ.ƪ);break;}}void Ȉ(){var Ь=new List<int>();for(int ǣ=0;ǣ<Đ.Count;ǣ++)if(!Đ[ǣ].Closed&&Đ[ǣ].
+IsWorking&&đ[ǣ].StartsWith("charging")&&ĝ[ǣ]!=2)Ь.Add(ǣ);var м=new List<Ǌ>();foreach(var ǯ in ǋ){bool н=!ǯ.Ǉ&&ǯ.ǆ&&ǯ.ƫ==""&&ǯ.ƾ<3
+&&ǯ.Ƭ!="Out";if(!н){ǯ.ų="";ǯ.ƿ=-1;ǯ.ƺ=-1;}else if(ǯ.ǁ!=0&&Á-ǯ.Ǝ<15)м.Add(ǯ);}if(ŉ||(Ь.Count==0&&ǚ==""))return;bool о=false
+;foreach(var ǯ in м){var Ϯ=GridTerminalSystem.GetBlockWithId(ǯ.ƅ)as IMyProgrammableBlock;int Ϲ=-1;if(Ϯ!=null)foreach(int
+ǣ in Ь)if(Đ[ǣ].Status==MyShipConnectorStatus.Connected&&Đ[ǣ].OtherConnector!=null&&Đ[ǣ].OtherConnector.CubeGrid==Ϯ.
+CubeGrid){Ϲ=ǣ;break;}if(Á-ǯ.Ƽ<30){if(Ϲ>=0)о=true;continue;}if(Ϲ>=0){if(ǯ.ƺ<0||Ȟ(ǯ.ų)!=đ[Ϲ]){ǯ.ų=Ē[Ϲ];ǯ.ƺ=Á;}ǯ.ƻ=Á;}else{ǯ.ƺ=-1;
+if(ǯ.ų!=""&&(!Ь.Exists(ǣ=>đ[ǣ]==Ȟ(ǯ.ų))||Á-ǯ.ƻ>300))ǯ.ų="";}}bool п=false;foreach(int ǣ in Ь){if(Đ[ǣ].Status==
+MyShipConnectorStatus.Connected||м.Exists(ȧ=>Ȟ(ȧ.ų)==đ[ǣ]))continue;п=true;var ʢ=р(м,ǣ);if(ʢ==null)continue;ʢ.ų=Ē[ǣ];ʢ.ƻ=Á;ʢ.ƽ=-99;ȟ(ʢ.ƪ+
+" -> "+ʢ.ų+" (charge "+с(ʢ)+"%)");}if(!п&&!о)foreach(int ǣ in Ь){var Ϲ=м.Find(ȧ=>Ȟ(ȧ.ų)==đ[ǣ]&&ȧ.ƺ>=0);var ʢ=р(м,ǣ);if(Ϲ==null
+||ʢ==null||Á-Ϲ.ƺ<Ǖ)continue;if(м.Exists(ȧ=>ȧ.ƺ>=0&&ȧ.Ƶ>Ϲ.Ƶ&&Á-ȧ.ƺ>=Ǖ))continue;if((с(Ϲ)<ǒ&&с(ʢ)>=Ǔ)||с(Ϲ)-с(ʢ)<ǔ)continue;
+ȟ(Ϲ.ƪ+" leaves "+Ϲ.ų+" ("+с(Ϲ)+"%) for "+ʢ.ƪ+" ("+с(ʢ)+"%)");Ϲ.ų="";Ϲ.ƺ=-1;Ϲ.Ƽ=Á;Ϲ.ƽ=-99;break;}foreach(var ǯ in м)if(ǯ.ų
+!="")ǯ.ƿ=-1;foreach(var ǯ in м){if(ǯ.ų==""&&ǯ.ƿ<0){int Ȭ=0;while(ǋ.Exists(ȧ=>ȧ!=ǯ&&ȧ.ƿ==Ȭ))Ȭ++;ǯ.ƿ=Ȭ;}if(Á-ǯ.ƽ<4)continue;
+ǯ.ƽ=Á;IGC.SendUnicastMessage(ǯ.ǁ,G,new MyTuple<string,string,string,Vector3D>(û,ª,ǯ.ų,т(Math.Max(0,ǯ.ƿ))));}}static int с
+(Ǌ ǯ)=>ǯ.Ƶ<0?100:(int)(ǯ.Ƶ*100);Ǌ р(List<Ǌ>м,int ƫ){string ɋ=Ɋ(ƫ);Ǌ ͽ=null;foreach(var ȧ in м){if(ȧ.ų!=""||Á-ȧ.Ƽ<30||(ȧ.Ʃ
+!=""&&с(ȧ)>=Ǔ))continue;double ǅ=ɋ=="Up"?ȧ.ǅ.X:ɋ=="Down"?ȧ.ǅ.Z:ȧ.ǅ.Y;if(ǅ<1.2)continue;if(ͽ==null||с(ȧ)<с(ͽ))ͽ=ȧ;}return ͽ
+;}Vector3D т(int ƿ){MatrixD Ɍ=Me.WorldMatrix;Vector3D ʆ=ķ?Ğ:Ɍ.Up;Vector3D у=Math.Abs(Vector3D.Dot(Ɍ.Forward,ʆ))<0.7?Ɍ.
+Forward:Ɍ.Up;у=Vector3D.Normalize(у-ʆ*Vector3D.Dot(у,ʆ));Vector3D ф=Vector3D.Cross(у,ʆ);Vector3D ʤ=Ɍ.Translation;var ʅ=ǚ.Split(
+':');double ɧ,ɨ,θ;if(ʅ.Length>=5&&Ȟ(ʅ[0])=="gps"&&double.TryParse(ʅ[2],out ɧ)&&double.TryParse(ʅ[3],out ɨ)&&double.TryParse
+(ʅ[4],out θ))ʤ=new Vector3D(ɧ,ɨ,θ);else{bool х=false;foreach(var ц in ǚ.Split(',')){var ʢ=ц.Trim().Split(new[]{' '},
+StringSplitOptions.RemoveEmptyEntries);double ɓ;if(ʢ.Length<2||!double.TryParse(ʢ[1],out ɓ))continue;string Ȩ=ʢ[0].ToLower();Vector3D Ƈ=Ȩ
+=="up"?ʆ:Ȩ=="down"?-ʆ:Ȩ=="forward"?у:Ȩ=="back"?-у:Ȩ=="right"?ф:Ȩ=="left"?-ф:Vector3D.Zero;ʤ+=Ƈ*ɓ;х|=Ƈ!=Vector3D.Zero;}if(!
+х)ʤ+=ʆ*200;}int ч=ƿ%5;double ʍ=(ч+1)/2*(ч%2==1?1:-1);return ʤ+ф*(ʍ*ǖ)+у*(ƿ/5*ǖ);}string Ɋ(int ǣ){if(ĝ[ǣ]==2)return"";
+string Ɂ=Ȁ(Đ[ǣ].CustomData,"PadClass");if(Ɂ!="")return Ȟ(Ɂ)=="up"?"Up":Ȟ(Ɂ)=="down"?"Down":Ȟ(Ɂ)=="side"?"Side":Ɂ;Vector3D ɂ=Đ[
+ǣ].WorldMatrix.GetDirectionVector((Base6Directions.Direction)Ĝ[ǣ]);double ɓ=Vector3D.Dot(ɂ,Ğ);return ɓ>0.7?"Up":ɓ<-0.7?
+"Down":"Side";}static bool ш(string ư,string ɋ){string Ȳ=Ȟ(ư);return Ȳ==""||Ȳ=="any"||Ȳ==Ȟ(ɋ);}string Ц(Ǌ ǯ){var ϕ=new List<
+int>();for(int ǣ=0;ǣ<Đ.Count;ǣ++)ϕ.Add(ǣ);ϕ.Sort((Ț,Ȧ)=>ȷ(đ[Ț],đ[Ȧ]));for(int щ=0;щ<(ķ?2:1);щ++)foreach(int ǣ in ϕ){if(Đ[ǣ]
+.Closed||!Đ[ǣ].IsWorking)continue;if(đ[ǣ].StartsWith("charging"))continue;if(ĝ[ǣ]==2)continue;string ɋ=Ɋ(ǣ);if(щ==0&&!ш(ǯ
+.ư,ɋ))continue;if(щ==1&&ɋ!="Up"&&ɋ!="Side"&&ɋ!="Down")continue;double ǅ=ɋ=="Up"?ǯ.ǅ.X:ɋ=="Down"?ǯ.ǅ.Z:ǯ.ǅ.Y;if(ǅ<1.2)
+continue;if(Ф(Ē[ǣ],null))continue;if(Đ[ǣ].Status==MyShipConnectorStatus.Connected)continue;return Ē[ǣ];}return null;}void Ƞ(
+string Ʈ,string Ư){string Ȳ=Ư==""?"all":Ȟ(Ư);Ǎ++;int Ȭ=0;foreach(var ǯ in ǋ){if(ǯ.Ǉ||!(Ȳ=="all"||Ȟ(ǯ.ƪ)==Ȳ||(ǯ.ƫ!=""&&Ȟ(ǯ.ƫ)==
+Ȳ)))continue;ǯ.Ʈ=Ʈ;ǯ.ǃ=Ǎ;ǯ.Ʒ=Á;ǯ.Ư=Ȳ;ǯ.Ƹ=-99;Ȭ++;}IGC.SendBroadcastMessage(B,new MyTuple<string,string,string,string,long
+>(û,ª,Ȳ,Ʈ,Ǎ));ȉ();º=(Ʈ=="LAUNCH"?"ATTACK ":"RECALL ")+Ȳ+" sent to "+Ȭ+" drone(s)";ȟ(º);}void ȉ(){foreach(var ǯ in ǋ){if(ǯ
+.Ǉ||ǯ.ǁ==0||ǯ.ǃ==0||ǯ.ǂ>=ǯ.ǃ)continue;if(Á-ǯ.Ʒ>120||Á-ǯ.Ƹ<4)continue;ǯ.Ƹ=Á;IGC.SendUnicastMessage(ǯ.ǁ,B,new MyTuple<
+string,string,string,string,long>(û,ª,ǯ.Ư,ǯ.Ʈ,ǯ.ǃ));}}string Х(Ǌ ǯ){var Ϯ=GridTerminalSystem.GetBlockWithId(ǯ.ƅ)as
+IMyProgrammableBlock;if(Ϯ==null)return null;for(int ǣ=0;ǣ<Đ.Count;ǣ++){var ɇ=Đ[ǣ].OtherConnector;if(Đ[ǣ].Status!=MyShipConnectorStatus.
+Connected||ɇ==null||ɇ.CubeGrid!=Ϯ.CubeGrid)continue;if(Ф(Ē[ǣ],ǯ)||đ[ǣ].StartsWith("charging"))return null;return Ē[ǣ];}return
+null;}bool Ч(Ǌ ǯ){var Ϯ=GridTerminalSystem.GetBlockWithId(ǯ.ƅ)as IMyProgrammableBlock;if(Ϯ==null)return false;foreach(var ɓ
+in Đ)if(ɓ.Status==MyShipConnectorStatus.Connected&&ɓ.OtherConnector!=null&&ɓ.OtherConnector.CubeGrid==Ϯ.CubeGrid)return
+true;return false;}string Ȥ(Ǌ ǯ,string ƫ){int ъ=У(ƫ);if(ъ<0)return"no such dock";if(Ф(Ē[ъ],ǯ))return"taken";if(ĝ[ъ]==2)
+return"facing unknown";if(đ[ъ].StartsWith("charging"))return"charging dock";if(ǯ.ƾ==3)return"drone nonfunctional";ȟ(ǯ.ƪ+
+" moved "+(ǯ.ƫ==""?"reserve":ǯ.ƫ)+" -> "+Ē[ъ]);ǯ.ƫ=Ē[ъ];ǯ.ƶ=-99;Ш(ǯ);return"";}Ǌ Ȣ(string ɤ){string Ȩ=Ȟ(ɤ);foreach(var ȧ in ǋ)if(
+Ȟ(ȧ.ƪ)==Ȩ)return ȧ;foreach(var ȧ in ǋ)if(ȧ.ƫ!=""&&Ȟ(ȧ.ƫ)==Ȩ)return ȧ;return null;}void ȟ(string Ɍ){ǌ.Add(DateTime.Now.
+ToString("HH:mm")+" "+Ɍ);if(ǌ.Count>60)ǌ.RemoveAt(0);}void ǩ()=>GridTerminalSystem.GetBlocksOfType(ǜ,Ȧ=>Ȧ.IsSameConstructAs(Me)
+&&Ȧ is IMyTextSurfaceProvider&&Ȁ(Ȧ.CustomData,"Display")!="");void ѕ(){bool ы=Á-Ã>=3;if(ы)Ã=Á;foreach(var Ȧ in ǜ){if(Ȧ.
+Closed)continue;string ǳ=Ȟ(Ȁ(Ȧ.CustomData,"Display"));int ь=(int)φ(Ȧ.CustomData,"Screen",1,1,10);IMyTextSurface э;if(Ȧ is
+IMyTextPanel)э=(IMyTextSurface)Ȧ;else{var ϓ=(IMyTextSurfaceProvider)Ȧ;if(ь>ϓ.SurfaceCount)continue;э=ϓ.GetSurface(ь-1);}э.
+ContentType=VRage.Game.GUI.TextPanel.ContentType.TEXT_AND_IMAGE;э.Font="Monospace";List<string>ζ;int ю=0;if(ǳ.StartsWith("roster"))
+{ζ=я();ю=2;ǳ="ROSTER";}else if(ǳ.StartsWith("diag")||ǳ.StartsWith("docks")){ζ=ѐ();ǳ="DIAG";}else if(ǳ.StartsWith("log")){
+ζ=new List<string>(ǌ);ζ.Reverse();ǳ="LOG";}else{ζ=new List<string>{"Unknown DHC Display="+Ȁ(Ȧ.CustomData,"Display"),
+"Use Roster, Diag or Log"};ǳ="?";}int ђ=Ȁ(Ȧ.CustomData,"Lines")!=""?(int)φ(Ȧ.CustomData,"Lines",15,3,200):ё(э);int ѓ=Math.Max(1,ђ-1-ю),є=Math.Max
+(0,ζ.Count-ю);long ɤ=Ȧ.EntityId*10+ь;int к;Ķ.TryGetValue(ɤ,out к);if(є<=ѓ)к=0;else if(ы)к=к>=є-ѓ?0:Math.Min(к+Math.Max(1,
+ѓ/3),є-ѓ);Ķ[ɤ]=к;var ǭ=new StringBuilder();ǭ.AppendLine(û+" - "+ǳ+(є>ѓ?"  "+(к+1)+"-"+Math.Min(є,к+ѓ)+"/"+є:""));for(int
+ǣ=0;ǣ<ю&&ǣ<ζ.Count;ǣ++)ǭ.AppendLine(ζ[ǣ]);for(int ǣ=ю+к;ǣ<Math.Min(ζ.Count,ю+к+ѓ);ǣ++)ǭ.AppendLine(ζ[ǣ]);э.WriteText(ǭ.
+ToString());}}static int ё(IMyTextSurface ɱ){var і=ɱ.MeasureStringInPixels(new StringBuilder("Xg"),ɱ.Font,ɱ.FontSize);if(і.Y<1)
+return 15;float Ǳ=ɱ.SurfaceSize.Y*(1-ɱ.TextPadding/50f);return Math.Max(3,(int)(Ǳ/і.Y));}List<string>ѐ(){var ї=new List<string
+>();var ј=new List<string>();foreach(var ʢ in ü.Split('\n'))if(ʢ.Trim()!="")ј.Add(ʢ.Replace("WARNING: ",""));foreach(var
+ʢ in љ.Split('\n'))if(ʢ.Trim()!="")ј.Add(ʢ);if(!ķ)ј.Add("Up is assumed ("+þ+
+") - DHC PadClass=Up on a standard connector facing up, or DHC BaseUp=");if(ý.StartsWith("Estimated"))ј.Add("Moving base without Remote Control - docking less precise");foreach(var ȧ in ǋ){if
+(ȧ.Ǉ){ј.Add(ȧ.ƪ+": LOST");continue;}if(ȧ.ƾ!=0)ј.Add(ȧ.ƪ+": "+Ƅ[ȧ.ƾ]+(ȧ.ƭ!=""?" - "+ȧ.ƭ:""));if(ȧ.ǈ)ј.Add(ȧ.ƪ+
+": dock conflict on "+ȧ.ƫ);if(ȧ.ƫ!=""&&У(ȧ.ƫ)<0)ј.Add(ȧ.ƪ+": asks for dock '"+ȧ.ƫ+"' - no dock by that name");if(С(ȧ.ƪ,ȧ))ј.Add(ȧ.ƪ+
+": two drones use this name - give one a different DHC Name=");if(ȧ.ǃ>ȧ.ǂ&&Á-ȧ.Ʒ<120)ј.Add(ȧ.ƪ+": hasn't confirmed "+(ȧ.Ʈ=="LAUNCH"?"ATTACK":"RECALL")+" yet");}ї.Add(ј.Count==0?
+"No issues":"ISSUES ("+ј.Count+")");foreach(var ǣ in ј)ї.Add(" ! "+ǣ);ї.Add("");ї.Add("Up: "+þ+"   Velocity: "+ý);if(њ.Count>0)
+foreach(var ћ in њ)ї.Add(ћ);else ї.Add("Hangar / paths: no lights found (DHC Light=node on a block)");var ѝ=ќ();for(int ǣ=1;ǣ<ѝ
+.Count;ǣ++)ї.Add(ѝ[ǣ]);foreach(var ў in Ĵ)ї.Add("Pad type "+ў.Key+": face "+Ɇ[ў.Value]+" (from "+ĵ[ў.Key]+")");var ϯ=Ǚ.
+Split(new[]{'\n'},StringSplitOptions.RemoveEmptyEntries);ї.Add("Drone defaults: "+ϯ.Length+" line(s)");foreach(var ɓ in ϯ)ї.
+Add("   "+ɓ);ї.Add("Script: "+Runtime.LastRunTimeMs.ToString("0.00")+" ms  "+Runtime.CurrentInstructionCount+"/"+Runtime.
+MaxInstructionCount+" instr");ї.Add("Recent:");for(int ǣ=ǌ.Count-1;ǣ>=0&&ǣ>=ǌ.Count-5;ǣ--)ї.Add("   "+ǌ[ǣ]);return ї;}class κ{public
+Vector3I ǲ;public string ǳ="";public bool λ;}class ѡ{public int ɥ,Ƈ;public double џ,Ѡ;}class Ѣ{public bool ƫ;public int ɥ,Ƈ;}
+List<κ>ǰ=new List<κ>();List<ѡ>ѣ=new List<ѡ>();List<Ѣ>Ѥ=new List<Ѣ>();int ѥ=0;List<string>њ=new List<string>();List<double>Ѧ=
+new List<double>();string ȳ="",љ="";bool ѧ=false;static string ι(string Ͼ){string Ȭ=string.Join(" ",(Ͼ??"").ToLower().Split
+(new[]{' '},StringSplitOptions.RemoveEmptyEntries));return(Ȭ=="node"||Ȭ=="node in"||Ȭ=="node out"||Ȭ=="path")?Ȭ:null;}κ Ѩ
+(Vector3I Ɔ){foreach(var Ǳ in ǰ)if(Ǳ.ǲ.X==Ɔ.X&&Ǳ.ǲ.Y==Ɔ.Y&&Ǳ.ǲ.Z==Ɔ.Z)return Ǳ;return null;}static Vector3D Ѫ(Vector3I Ɔ,
+float ѩ)=>new Vector3D(Ɔ.X*ѩ,Ɔ.Y*ѩ,Ɔ.Z*ѩ);static Vector3I ѫ(Vector3D ʤ,float ѩ)=>new Vector3I((int)Math.Round(ʤ.X/ѩ),(int)
+Math.Round(ʤ.Y/ѩ),(int)Math.Round(ʤ.Z/ѩ));bool Ѯ(Vector3D Ț,Vector3D Ȧ,IMyCubeGrid ʅ,float ѩ){double Ѭ=(Ȧ-Ț).Length();int ѭ=
+Math.Max(1,(int)Math.Ceiling(Ѭ/(ѩ*0.5)));for(int Ȩ=1;Ȩ<ѭ;Ȩ++){Vector3D ʤ=Ț+(Ȧ-Ț)*((double)Ȩ/ѭ);if(ʅ.CubeExists(ѫ(ʤ,ѩ)))
+return false;}return true;}double ѳ(Vector3D Ț,Vector3D Ȧ,IMyCubeGrid ʅ,float ѩ){Vector3D ɓ=Ȧ-Ț;double Ѭ=ɓ.Length();if(Ѭ<1e-6)
+return-1;ɓ/=Ѭ;Vector3D Ί=Vector3D.Cross(ɓ,Vector3D.UnitY);if(Ί.LengthSquared()<0.1)Ί=Vector3D.Cross(ɓ,Vector3D.UnitX);int Ω=0;
+if(Math.Abs(Ί.Y)>=Math.Abs(Ί.X)&&Math.Abs(Ί.Y)>=Math.Abs(Ί.Z))Ω=1;else if(Math.Abs(Ί.Z)>=Math.Abs(Ί.X))Ω=2;double ͽ=-1;int
+ѯ=Math.Max(1,(int)Math.Ceiling(Ѭ/ѩ));for(int ɱ=0;ɱ<=ѯ;ɱ++){Vector3I Ɔ=ѫ(Ț+(Ȧ-Ț)*((double)ɱ/ѯ),ѩ);int[]Ѱ=new int[2];bool ѱ
+=false;for(int Ѳ=0;Ѳ<2;Ѳ++){int Α=Ѳ==0?1:-1,Ȩ=1;for(;Ȩ<=40;Ȩ++){Vector3I ʤ=Ɔ;if(Ω==0)ʤ.X+=Α*Ȩ;else if(Ω==1)ʤ.Y+=Α*Ȩ;else
+ʤ.Z+=Α*Ȩ;if(ʅ.CubeExists(ʤ))break;}if(Ȩ>40)ѱ=true;Ѱ[Ѳ]=Ȩ-1;}if(ѱ)continue;double ʢ=(Ѱ[0]+Ѱ[1]+1)*ѩ;if(ͽ<0||ʢ<ͽ)ͽ=ʢ;}
+return ͽ;}double Ѷ(IMyShipConnector Ɔ,int ǣ){var ʅ=Me.CubeGrid;float ѩ=ʅ.GridSize;Vector3D ʢ=(ǣ>=0&&ǣ<Ĝ.Count)?Ɔ.WorldMatrix.
+GetDirectionVector((Base6Directions.Direction)Ĝ[ǣ]):Ɔ.WorldMatrix.Forward;Vector3D Ѵ=Vector3D.TransformNormal(ʢ,MatrixD.Transpose(ʅ.
+WorldMatrix));Vector3I ѵ=new Vector3I(0,0,0);double ƈ=Math.Abs(Ѵ.X),Ɖ=Math.Abs(Ѵ.Y),Ɗ=Math.Abs(Ѵ.Z);if(ƈ>=Ɖ&&ƈ>=Ɗ)ѵ.X=Ѵ.X>=0?1:-1;
+else if(Ɖ>=Ɗ)ѵ.Y=Ѵ.Y>=0?1:-1;else ѵ.Z=Ѵ.Z>=0?1:-1;for(int Ȩ=1;Ȩ<=60;Ȩ++){var ʤ=new Vector3I(Ɔ.Position.X+ѵ.X*Ȩ,Ɔ.Position.Y+
+ѵ.Y*Ȩ,Ɔ.Position.Z+ѵ.Z*Ȩ);if(ʅ.CubeExists(ʤ))return(Ȩ-1)*ѩ;}return-1;}void Ǽ(){љ="";ѧ=χ(ȁ(Me.CustomData),"Hangar",false);
+var ѷ=new List<IMyTerminalBlock>();GridTerminalSystem.GetBlocksOfType(ѷ,Ȧ=>Ȁ(Ȧ.CustomData,"Light")!="");foreach(var Ǳ in ǰ)
+Ǳ.λ=false;foreach(var Ȧ in ѷ){string Ͼ=Ȁ(Ȧ.CustomData,"Light");if(Ȧ.CubeGrid!=Me.CubeGrid){љ+="light '"+Ȧ.CustomName+
+"' is on another grid - not used\n";continue;}string ǳ=ι(Ͼ);if(ǳ==null){љ+="light '"+Ȧ.CustomName+"': unknown DHC Light="+Ͼ+
+" (node, node in, node out, path)\n";continue;}κ Ǳ=Ѩ(Ȧ.Position);if(Ǳ==null){Ǳ=new κ{ǲ=Ȧ.Position};ǰ.Add(Ǳ);}Ǳ.ǳ=ǳ;Ǳ.λ=true;}if(ѧ&&!ǰ.Exists(Ǳ=>Ǳ.ǳ.
+StartsWith("node")&&Ǳ.λ))љ+="DHC Hangar=yes but no present node light (DHC Light=node / node in / node out)\n";var ǭ=new
+StringBuilder();foreach(var Ǳ in ǰ)ǭ.Append(Ǳ.ǲ.X+","+Ǳ.ǲ.Y+","+Ǳ.ǲ.Z+":"+Ǳ.ǳ+":"+(Ǳ.λ?"1":"0")+";");foreach(var Ɔ in Đ)ǭ.Append("D"+
+Ɔ.Position.X+","+Ɔ.Position.Y+","+Ɔ.Position.Z+";");string ϋ=ǭ.ToString();if(ϋ!=ȳ){ȳ=ϋ;Save();Ѹ();}}void Ѹ(){Ѥ.Clear();ѣ.
+Clear();int Ȭ=ǰ.Count;float ѩ=Me.CubeGrid.GridSize;const int ѹ=6;var Э=new HashSet<string>();for(int ǣ=0;ǣ<Ȭ;ǣ++){var л=new
+List<int>();for(int ɴ=0;ɴ<Ȭ;ɴ++)if(ɴ!=ǣ)л.Add(ɴ);Vector3D Ѻ=Ѫ(ǰ[ǣ].ǲ,ѩ);л.Sort((ɧ,ɨ)=>(Ѫ(ǰ[ɧ].ǲ,ѩ)-Ѻ).LengthSquared().
+CompareTo((Ѫ(ǰ[ɨ].ǲ,ѩ)-Ѻ).LengthSquared()));for(int Ȩ=0;Ȩ<Math.Min(ѹ,л.Count);Ȩ++){int ѻ=Math.Min(ǣ,л[Ȩ]),Ѽ=Math.Max(ǣ,л[Ȩ]);if(Э
+.Add(ѻ+"-"+Ѽ))Ѥ.Add(new Ѣ{ƫ=false,ɥ=ѻ,Ƈ=Ѽ});}}for(int ɓ=0;ɓ<Đ.Count;ɓ++){Vector3D Έ=Ѫ(Đ[ɓ].Position,ѩ);var л=new List<int
+>();for(int ɴ=0;ɴ<Ȭ;ɴ++)л.Add(ɴ);л.Sort((ɧ,ɨ)=>(Ѫ(ǰ[ɧ].ǲ,ѩ)-Έ).LengthSquared().CompareTo((Ѫ(ǰ[ɨ].ǲ,ѩ)-Έ).LengthSquared())
+);for(int Ȩ=0;Ȩ<Math.Min(ѹ,л.Count);Ȩ++)Ѥ.Add(new Ѣ{ƫ=true,ɥ=ɓ,Ƈ=л[Ȩ]});}ѥ=Ѥ.Count;if(Ѥ.Count==0)ѽ();}void Ǻ(){if(Ѥ.Count
+==0)return;var ʤ=Ѥ[0];Ѥ.RemoveAt(0);var ʅ=Me.CubeGrid;float ѩ=ʅ.GridSize;int Ȭ=ǰ.Count;if(ʤ.ƫ){Vector3D Ț=Ѫ(Đ[ʤ.ɥ].
+Position,ѩ),Ȧ=Ѫ(ǰ[ʤ.Ƈ].ǲ,ѩ);if(Ѯ(Ț,Ȧ,ʅ,ѩ))ѣ.Add(new ѡ{ɥ=Ȭ+ʤ.ɥ,Ƈ=ʤ.Ƈ,џ=(Ȧ-Ț).Length(),Ѡ=-2});}else{Vector3D Ț=Ѫ(ǰ[ʤ.ɥ].ǲ,ѩ),Ȧ=Ѫ(ǰ
+[ʤ.Ƈ].ǲ,ѩ);if(Ѯ(Ț,Ȧ,ʅ,ѩ))ѣ.Add(new ѡ{ɥ=ʤ.ɥ,Ƈ=ʤ.Ƈ,џ=(Ȧ-Ț).Length(),Ѡ=ѳ(Ț,Ȧ,ʅ,ѩ)});}if(Ѥ.Count==0)ѽ();}List<int>ҏ(int Ѿ,int
+ѿ,out double џ){џ=0;int Ȭ=ǰ.Count,Ҁ=Ȭ+Đ.Count;var ʔ=new double[Ҁ];var ҁ=new int[Ҁ];var Ҋ=new bool[Ҁ];for(int ǣ=0;ǣ<Ҁ;ǣ++)
+{ʔ[ǣ]=double.MaxValue;ҁ[ǣ]=-1;}ʔ[Ѿ]=0;for(int ҋ=0;ҋ<Ҁ;ҋ++){int ͽ=-1;for(int ǣ=0;ǣ<Ҁ;ǣ++)if(!Ҋ[ǣ]&&ʔ[ǣ]<double.MaxValue&&(
+ͽ<0||ʔ[ǣ]<ʔ[ͽ]))ͽ=ǣ;if(ͽ<0)break;Ҋ[ͽ]=true;foreach(var Ҍ in ѣ){int ɵ=-1;if(Ҍ.ɥ==ͽ)ɵ=Ҍ.Ƈ;else if(Ҍ.Ƈ==ͽ)ɵ=Ҍ.ɥ;if(ɵ<0||ɵ>=Ȭ
+)continue;double ҍ=ʔ[ͽ]+Ҍ.џ;if(ҍ<ʔ[ɵ]){ʔ[ɵ]=ҍ;ҁ[ɵ]=ͽ;}}}int Ε=-1;for(int ǣ=0;ǣ<Ȭ;ǣ++){bool Ҏ=ǰ[ǣ].ǳ=="node"||ǰ[ǣ].ǳ==(ѿ==
+0?"node in":"node out");if(Ҏ&&ʔ[ǣ]<double.MaxValue&&(Ε<0||ʔ[ǣ]<ʔ[Ε]))Ε=ǣ;}if(Ε<0)return null;var Ƌ=new List<int>();for(
+int ɧ=Ε;ɧ>=0&&ɧ<Ȭ;ɧ=ҁ[ɧ])Ƌ.Insert(0,ɧ);џ=ʔ[Ε];return Ƌ;}void ѽ(){њ.Clear();int Ȭ=ǰ.Count;Ѧ.Clear();for(int ɓ=0;ɓ<Đ.Count;ɓ
+++)Ѧ.Add(Ѷ(Đ[ɓ],ɓ));int λ=ǰ.FindAll(Ǳ=>Ǳ.λ).Count;њ.Add("Hangar: "+(ѧ?"ON (DHC Hangar=yes)":
+"off (set DHC Hangar=yes on this PB)"));њ.Add("Lights: "+Ȭ+" remembered, "+λ+" present");foreach(var Ǳ in ǰ)if(!Ǳ.λ)њ.Add("  light at "+Ǳ.ǲ.X+","+Ǳ.ǲ.Y+","+Ǳ
+.ǲ.Z+" ("+Ǳ.ǳ+") missing - route uses memory");for(int ɓ=0;ɓ<Đ.Count;ɓ++){string η=Ē[ɓ]+": ";η+=Ѧ[ɓ]<0?
+"no ceiling within 60 blocks"+(ѧ?" (low-hangar mode)":""):"ceiling "+Ѧ[ɓ].ToString("0.0")+" m above the pad";њ.Add(η);double Ɍ;var ͱ=ҏ(Ȭ+ɓ,0,out Ɍ);њ
+.Add("   home: "+(ͱ==null?"no route to a node in":ͱ.Count+" light(s), "+Ɍ.ToString("0.0")+" m to node in/node"));var Ґ=ҏ(
+Ȭ+ɓ,1,out Ɍ);њ.Add("   launch: "+(Ґ==null?"no route to a node out":Ґ.Count+" light(s), "+Ɍ.ToString("0.0")+
+" m to node out/node"));}int ґ=0;foreach(var Ҍ in ѣ){if(Ҍ.Ѡ==-2||ґ>=12)continue;ґ++;њ.Add("leg "+Ҍ.ɥ+"-"+Ҍ.Ƈ+": "+Ҍ.џ.ToString("0.0")+" m, "+
+(Ҍ.Ѡ<0?"no wall within 40 blocks":"narrowest "+Ҍ.Ѡ.ToString("0.0")+" m"));}њ.Add("route scan done");}List<string>я(){var
+Ғ=new List<Ǌ>(ǋ);Ғ.Sort((Ț,Ȧ)=>{int ғ=Ț.Ǉ?2:Ț.ƫ==""?1:0,Ҕ=Ȧ.Ǉ?2:Ȧ.ƫ==""?1:0;if(ғ!=Ҕ)return ғ-Ҕ;return ғ==0?ȷ(Ȟ(Ț.ƫ),Ȟ(Ȧ.ƫ
+)):ȷ(Ȟ(Ț.ƪ),Ȟ(Ȧ.ƪ));});var ї=new List<string>();int ҕ=0,м=0,Ǉ=0;foreach(var ǯ in Ғ){if(ǯ.Ǉ)Ǉ++;else if(ǯ.ƫ=="")м++;else ҕ
+++;}ї.Add("Docked crew "+ҕ+"  Reserve "+м+"  Lost "+Ǉ);ї.Add("NAME       DOCK     STATUS          STATE      BATT");
+Vector3D ʒ=Me.GetPosition();foreach(var ǯ in Ғ){string Җ=ǯ.Ǉ?Ƅ[4]:Ƅ[ǯ.ƾ];if(ǯ.ǈ)Җ="DOCK CONFLICT";string ϟ=ǯ.Ƶ<0?"  -":(ǯ.Ƶ*100)
+.ToString("0").PadLeft(3)+"%";ї.Add(җ(ǯ.ƪ,10)+" "+җ(ǯ.ƫ!=""?ǯ.ƫ:ǯ.Ǉ?"-":ǯ.ų!=""?"charge":"reserve",8)+" "+җ(Җ,15)+" "+җ(ǯ
+.Ǉ?"":ǯ.Ƭ,10)+" "+ϟ);double Ҙ=Á-ǯ.Ǝ;if(ǯ.ų!="")ї.Add("   "+(ǯ.ƺ>=0?"on ":"going to ")+ǯ.ų);if(!ǯ.Ǉ&&ǯ.ƭ!=""&&ǯ.ƾ!=0)ї.Add
+("   "+ǯ.ƭ);if(!ǯ.Ǉ&&Ҙ>15)ї.Add("   last heard "+ҙ(Ҙ)+" ago");if((ǯ.Ǉ||ǯ.ƾ==3)&&ǯ.Ǆ!=Vector3D.Zero){ї.Add("   "+(Vector3D
+.Distance(ʒ,ǯ.Ǆ)/1000).ToString("0.0")+" km  GPS:"+ǯ.ƪ+":"+ǯ.Ǆ.X.ToString("0")+":"+ǯ.Ǆ.Y.ToString("0")+":"+ǯ.Ǆ.Z.ToString
+("0")+":");}}if(ǋ.Count==0)ї.Add("(no drones heard yet)");return ї;}string Қ(int ǣ)=>ĝ[ǣ]==2?"?":Ɋ(ǣ)+(ĝ[ǣ]==1?"?":"");
+List<string>ќ(){var ї=new List<string>();var ϕ=new List<int>();for(int ǣ=0;ǣ<Đ.Count;ǣ++)ϕ.Add(ǣ);ϕ.Sort((Ț,Ȧ)=>ȷ(đ[Ț],đ[Ȧ])
+);ї.Add("Up: "+þ);foreach(int ǣ in ϕ){if(Đ[ǣ].Closed)continue;string қ=đ[ǣ].StartsWith("charging")?"(charging)":"free";
+foreach(var ȧ in ǋ)if(!ȧ.Ǉ&&Ȟ(ȧ.ƫ!=""?ȧ.ƫ:ȧ.ų)==đ[ǣ]){қ=ȧ.ƪ+(ȧ.ƾ==3?"!":"");break;}ї.Add(Ē[ǣ]+"  "+қ+"  "+Đ[ǣ].Status);ї.Add(
+"   faces "+(ĝ[ǣ]==2?"?":Ɇ[Ĝ[ǣ]])+" ("+Ĕ[ǣ]+")"+(Ɋ(ǣ)!=""?"  "+Ɋ(ǣ)+"-pad":"")+"  "+(Đ[ǣ].Min==Đ[ǣ].Max?"connector":"pad block")+
+"  approach "+ę[ǣ].ToString("0")+" m"+(ē[ǣ]!=""?"  group "+ē[ǣ]:""));}return ї;}static string җ(string ɱ,int Ȭ){ɱ=ɱ??"";return ɱ.
+Length>=Ȭ?ɱ.Substring(0,Ȭ):ɱ.PadRight(Ȭ);}static string ҙ(double ɱ)=>ɱ<120?ɱ.ToString("0")+" s":ɱ<7200?(ɱ/60).ToString("0")+
+" min":(ɱ/3600).ToString("0.0")+" h";static string ȁ(string ρ){if(ρ==null)return"";int ǣ=ρ.ToLower().IndexOf("[drone defaults"
+);return ǣ<0?ρ:ρ.Substring(0,ǣ);}void ǻ(){if(Me.CustomData.ToLower().IndexOf("[drone defaults")>=0)return;Me.CustomData=
+Me.CustomData.TrimEnd()+"\n\n[Drone Defaults]\n"+"# Lines here go to every drone that joins. Remove the # to use one:\n"+
+"# DHC Speed=60\n# DHC LaunchClear=30\n# DHC Leash=5000\n"+"# After editing: PUSH (fills blanks on drones) or PUSH FORCE (overwrites their values)\n";}static string ϊ(string ρ){
+if(ρ==null)return"";int ǣ=ρ.ToLower().IndexOf("[drone defaults");if(ǣ<0)return"";int Ҝ=ρ.IndexOf('\n',ǣ);if(Ҝ<0)return"";
+string ҝ=ρ.Substring(Ҝ+1);var ǭ=new StringBuilder();foreach(var ά in ҝ.Replace("\r","").Split('\n')){if(ά.TrimStart().
+StartsWith("["))break;if(ά.Trim()!="")ǭ.Append(ά.Trim()).Append('\n');}return ǭ.ToString();}void ș(){if(Runtime.UpdateFrequency==
+UpdateFrequency.Update1&&++ï<10){Echo(ú);return;}ï=0;var ǭ=new StringBuilder();ǭ.AppendLine("DHC Home v3.37");if(!č&&!ŗ){ǭ.AppendLine(
+"No role set. Add to this PB's Custom Data:");ǭ.AppendLine(" Homebase:  DHC Homebase=<name>");ǭ.AppendLine("            + DHC Connect=<dock> on each dock connector"
+);ǭ.AppendLine(" Drone:     DHC Homedest=<homebase name>");ǭ.AppendLine("            DHC Connect=<dock>");}if(č){ǭ.
+AppendLine("== HOMEBASE: "+û+" ==");if(ŉ)ǭ.AppendLine("ATTACK LATCH ON - launching drones as they become ready (RECALL clears)");ǭ
+.AppendLine("Key: "+(ª==""?"none":"set")+"   Velocity: "+ý);ǭ.AppendLine("Docks: "+Đ.Count+"   Up: "+þ+(ķ?"":
+" - DHC PadClass=Up on a standard connector facing up"));for(int ǣ=0;ǣ<Đ.Count;ǣ++)if(!Đ[ǣ].Closed){string қ="";foreach(var ȧ in ǋ)if(!ȧ.Ǉ&&ȧ.ƫ!=""&&Ȟ(ȧ.ƫ)==đ[ǣ]){қ=" | "+ȧ.ƪ
+;break;}ǭ.AppendLine(җ(Ē[ǣ],8)+" | "+җ(Đ[ǣ].Status.ToString(),11)+" | "+җ(Қ(ǣ),5)+" | "+җ(Đ[ǣ].Min==Đ[ǣ].Max?"Connector":
+"Pad",9)+" | "+ę[ǣ].ToString("0")+" m"+(ē[ǣ]!=""?" | group "+ē[ǣ]:"")+қ);}int ҕ=0,м=0,Ǉ=0,Ҟ=0;foreach(var ȧ in ǋ){if(ȧ.Ǉ)Ǉ++;
+else{if(ȧ.ƫ=="")м++;else ҕ++;if(ȧ.ƾ!=0)Ҟ++;}}ǭ.AppendLine("Roster: "+ҕ+" docked crew, "+м+" reserve, "+Ǉ+" lost"+(Ҟ>0?", "+Ҟ
++" not ready/damaged":""));if(Ǜ!="")ǭ.AppendLine(Ǜ);ǭ.AppendLine("Status screens: "+ǜ.Count+(ǜ.Count==0?
+" (DHC Display=Roster / Diag on an LCD)":""));if(ü!="")ǭ.Append(ü);}if(ŗ){ǭ.AppendLine("== DRONE "+(ą!=""?ą+" ":"")+"-> "+ÿ+" / "+(Ā==""?"(no dock set)":Ā)+
+" ==");ǭ.AppendLine("PREFLIGHT: "+Ƅ[ø]);foreach(var Ɍ in Ė)ǭ.AppendLine("  "+Ɍ);foreach(var Ɍ in ė)ǭ.AppendLine("  WARN: "+Ɍ)
+;if(ø!=0&&Ę.Count>0)ǭ.AppendLine("  OK: "+string.Join("  ",Ę));ǭ.AppendLine("State: "+(ȥ()&&Ŵ==St.Idle?"Reserve (idle)":Ŵ
+.ToString())+(ȥ()&&ų!=""?" - charger "+ų:""));double Ə=Á-Ñ;ǭ.AppendLine("Homebase: "+(ŧ?"KEY MISMATCH":ť?"signal "+Ə.
+ToString("0.0")+"s ago":"no signal")+(ť&&!Ŧ&&!ȥ()?"   DOCK NOT FOUND":""));if(!ȥ())ǭ.AppendLine("Docked orientation: "+(ʞ()?
+"learned":"NOT learned - dock here once"));if(Ŵ==St.LaunchWait)ǭ.AppendLine("Launch slot "+(ò+1)+" of "+ó+" - releasing in "+Math
+.Max(0,Ø-Á).ToString("0.0")+" s");if(Ȏ()||ȏ()){if(â>=0)ǭ.AppendLine((ȏ()?"Out from dock: ":"Distance to dock: ")+â.
+ToString("0.0")+" m");if(Ȏ())ǭ.AppendLine("Off-lane: "+ã.ToString("0.00")+" m");if(ˇ!="")ǭ.AppendLine("Route: "+ˇ);ǭ.AppendLine(
+"Angle error: "+MathHelper.ToDegrees(á).ToString("0.0")+" deg");if(Ȏ())ǭ.AppendLine("Retries: "+ô+"/"+U);}if(ø==0){ǭ.AppendLine(
+"Thrusters: "+ś.Count+"  Gyros: "+ŝ.Count+"  AI blocks: "+ş.Count);ǭ.AppendLine("Connector: "+(Ś==null?"-":Ś.CustomName+" ("+Ś.Status
++")"));}if(Î>0)ǭ.AppendLine("Leash: "+(Î/1000).ToString("0.0")+" km");if(ů.Count>0)ǭ.AppendLine("Asteroids known: "+ů.
+Count);if(ƃ.Count>0&&(Ŵ==St.Abort||º.StartsWith("FAILED")||º.StartsWith("ABORT")||(Ȏ()&&ô>0))){ǭ.AppendLine(
+"Trace (last flight home):");foreach(var Ȳ in ƃ)ǭ.AppendLine(" "+Ȳ);}}if(À!="")ǭ.AppendLine(À);if(º!="")ǭ.AppendLine("Last: "+º);string ɱ=ǭ.
+ToString();ú=ɱ;Echo(ɱ);if(ŗ&&ż.Count>0)foreach(var э in ż){э.ContentType=VRage.Game.GUI.TextPanel.ContentType.TEXT_AND_IMAGE;э.
+WriteText(ɱ);}else{var э=Me.GetSurface(0);э.ContentType=VRage.Game.GUI.TextPanel.ContentType.TEXT_AND_IMAGE;э.WriteText(ɱ);}if(č
+&&Á-Ǒ>=1){Ǒ=Á;ѕ();}}void ҟ(out Vector3D Ɔ,out Vector3D ƈ,out Vector3D Ɖ,out Vector3D Ɗ){var ʅ=ď.CubeGrid;MatrixD Ɍ=ʅ.
+WorldMatrix;Vector3I ѻ=ʅ.Min,Ѽ=ʅ.Max;Ɔ=(ʅ.GridIntegerToWorld(ѻ)+ʅ.GridIntegerToWorld(Ѽ))*0.5;ƈ=Ɍ.Right*((Ѽ.X-ѻ.X+1)*ʅ.GridSize/2);Ɖ
+=Ɍ.Up*((Ѽ.Y-ѻ.Y+1)*ʅ.GridSize/2);Ɗ=Ɍ.Backward*((Ѽ.Z-ѻ.Z+1)*ʅ.GridSize/2);}double Ҡ(){bool л=ť&&Vector3D.Distance(ď.
+GetPosition(),Ĥ)-Ò<ƞ;if(!л)Ɯ=-1;else if(Ɯ<0)Ɯ=Á;return Ɯ<0?0:Á-Ɯ;}void ȗ(){if(!Ɠ||ď==null||ď.Closed||ŏ||Ǭ()||Á-Ƣ<0.5)return;Ƣ=Á;
+Vector3D Ɔ,ƈ,Ɖ,Ɗ;ҟ(out Ɔ,out ƈ,out Ɖ,out Ɗ);bool ƍ=Ŵ==St.PreDock||Ŵ==St.Align||Ŵ==St.Creep;IGC.SendBroadcastMessage(H,new
 MyTuple<MyTuple<long,string,int,bool,double>,MyTuple<Vector3D,Vector3D,Vector3D>,MyTuple<Vector3D,Vector3D,Vector3D>>(new
-MyTuple<long,string,int,bool,double>(Me.EntityId,T,Ɩ,Ɗ,ј()),new MyTuple<Vector3D,Vector3D,Vector3D>(ƃ,Č.GetShipVelocities().
-LinearVelocity,ƣ),new MyTuple<Vector3D,Vector3D,Vector3D>(ƅ,Ɔ,Ƈ)));}void Τ(object љ){if(!(љ is MyTuple<MyTuple<long,string,int,bool,
-double>,MyTuple<Vector3D,Vector3D,Vector3D>,MyTuple<Vector3D,Vector3D,Vector3D>>))return;var ɂ=(MyTuple<MyTuple<long,string,
-int,bool,double>,MyTuple<Vector3D,Vector3D,Vector3D>,MyTuple<Vector3D,Vector3D,Vector3D>>)љ;if(ɂ.Item1.Item2!=T)return;ƍ ʓ=
-null;foreach(var њ in Ǝ)if(њ.Ƃ==ɂ.Item1.Item1){ʓ=њ;break;}if(ʓ==null){ʓ=new ƍ();ʓ.Ƃ=ɂ.Item1.Item1;Ǝ.Add(ʓ);}ʓ.Ɖ=ɂ.Item1.
-Item3;ʓ.Ɗ=ɂ.Item1.Item4;ʓ.ƌ=ɂ.Item1.Item5;ʓ.ƃ=ɂ.Item2.Item1;ʓ.Ƅ=ɂ.Item2.Item2;ʓ.ƈ=ɂ.Item2.Item3;ʓ.ƅ=ɂ.Item3.Item1;ʓ.Ɔ=ɂ.Item3
-.Item2;ʓ.Ƈ=ɂ.Item3.Item3;ʓ.Ƌ=µ;}void ћ(out Vector3D ɔ,out Vector3D Ȱ,out Vector3D Ț){Vector3D ɴ=Č.GetNaturalGravity()+Č.
-GetArtificialGravity();ɔ=ɴ.LengthSquared()>0.25?-Vector3D.Normalize(ɴ):ũ.Up;Ȱ=ũ.Forward-ɔ*Vector3D.Dot(ũ.Forward,ɔ);if(Ȱ.LengthSquared()<0.1
-)Ȱ=ũ.Right-ɔ*Vector3D.Dot(ũ.Right,ɔ);Ȱ=Vector3D.Normalize(Ȱ);Ț=Vector3D.Cross(Ȱ,ɔ);}static double ќ(Vector3D ƅ,Vector3D Ɔ
-,Vector3D Ƈ,Vector3D ȟ)=>Math.Abs(Vector3D.Dot(ƅ,ȟ))+Math.Abs(Vector3D.Dot(Ɔ,ȟ))+Math.Abs(Vector3D.Dot(Ƈ,ȟ));static bool
-Ѡ(Vector3D у,Vector3D ƈ,Vector3D ˁ){double ѝ=0,ў=1;if(!џ(у.X,ƈ.X,ˁ.X,ref ѝ,ref ў)||!џ(у.Y,ƈ.Y,ˁ.Y,ref ѝ,ref ў)||!џ(у.Z,ƈ.
-Z,ˁ.Z,ref ѝ,ref ў))return false;if(Math.Abs(у.X)<ˁ.X&&Math.Abs(у.Y)<ˁ.Y&&Math.Abs(у.Z)<ˁ.Z)return Vector3D.Dot(ƈ,у)<0;
-return true;}static bool џ(double у,double ɂ,double ˁ,ref double ѝ,ref double ў){if(Math.Abs(ɂ)<1e-9)return Math.Abs(у)<ˁ;
-double ȍ=(-ˁ-у)/ɂ,ș=(ˁ-у)/ɂ;ѝ=Math.Max(ѝ,Math.Min(ȍ,ș));ў=Math.Min(ў,Math.Max(ȍ,ș));return ѝ<=ў;}static Vector3D ѡ(Vector3D Ƅ,
-Vector3D Ț,Vector3D ɔ,Vector3D Ȱ)=>new Vector3D(Vector3D.Dot(Ƅ,Ț),Vector3D.Dot(Ƅ,ɔ),Vector3D.Dot(Ƅ,Ȱ));bool ʼ(Vector3D ʝ,
-Vector3D Ͷ){if(!Ɛ)return false;Vector3D ɔ,Ȱ,Ț,ƃ,ƅ,Ɔ,Ƈ;ћ(out ɔ,out Ȱ,out Ț);ї(out ƃ,out ƅ,out Ɔ,out Ƈ);Vector3D Ѣ=new Vector3D(ќ(
-ƅ,Ɔ,Ƈ,Ț),ќ(ƅ,Ɔ,Ƈ,ɔ),ќ(ƅ,Ɔ,Ƈ,Ȱ));foreach(var ʓ in Ǝ){if(µ-ʓ.Ƌ>3)continue;Vector3D ˁ=Ѣ+new Vector3D(ќ(ʓ.ƅ,ʓ.Ɔ,ʓ.Ƈ,Ț),ќ(ʓ.ƅ,
-ʓ.Ɔ,ʓ.Ƈ,ɔ),ќ(ʓ.ƅ,ʓ.Ɔ,ʓ.Ƈ,Ȱ));if(Ѡ(ѡ(ƃ-ʓ.ƃ-ʓ.Ƅ*(µ-ʓ.Ƌ),Ț,ɔ,Ȱ),ѡ(Ͷ-ʝ,Ț,ɔ,Ȱ),ˁ))return true;}return false;}void Έ(ref
-Vector3D Ƭ,ref double ͽ,Vector3D ʝ,Vector3D ʘ,Vector3D ͼ){for(int Ǟ=Ǝ.Count-1;Ǟ>=0;Ǟ--)if(µ-Ǝ[Ǟ].Ƌ>3)Ǝ.RemoveAt(Ǟ);Vector3D ѣ=Ţ?
-ũ.Translation:Vector3D.Zero;if(µ-Ơ>=1){Ơ=µ;if(ƥ.Count==0||Vector3D.Distance(ƥ[ƥ.Count-1],ʝ-ѣ)>2)ƥ.Add(ʝ-ѣ);if(ƥ.Count>15)
-ƥ.RemoveAt(0);}Vector3D Ͷ=Ƭ-ʝ;double ɂ=Ͷ.Length();if(!Ɛ||ͽ<=0||ɂ<0.3){Ƙ=0;return;}if(Ǝ.Count==0&&µ>=ƚ){Ƙ=0;return;}
-Vector3D ɔ,Ȱ,Ț,ƃ,ƅ,Ɔ,Ƈ;ћ(out ɔ,out Ȱ,out Ț);ї(out ƃ,out ƅ,out Ɔ,out Ƈ);Vector3D Ѣ=new Vector3D(ќ(ƅ,Ɔ,Ƈ,Ț)+J,ќ(ƅ,Ɔ,Ƈ,ɔ)+J,ќ(ƅ,Ɔ,Ƈ
-,Ȱ));Ѣ.Z+=J;if(µ<ƚ){Ƭ=Ƣ+ѣ;ͽ=Math.Min(ͽ,5);foreach(var ʓ in Ǝ){Vector3D Ѥ=Ѣ+new Vector3D(ќ(ʓ.ƅ,ʓ.Ɔ,ʓ.Ƈ,Ț),ќ(ʓ.ƅ,ʓ.Ɔ,ʓ.Ƈ,ɔ)
-,ќ(ʓ.ƅ,ʓ.Ɔ,ʓ.Ƈ,Ȱ));if(Ѡ(ѡ(ƃ-ʓ.ƃ-ʓ.Ƅ*(µ-ʓ.Ƌ),Ț,ɔ,Ȱ),ѡ(Ƭ-ʝ,Ț,ɔ,Ȱ),Ѥ)){Ƭ=ʝ;ͽ=0;break;}}ƣ=ͽ<=0?Vector3D.Zero:Ƭ-ʝ;ª=
-"Backed off - trying again in "+(ƚ-µ).ToString("0")+" s";Ø-=ơ;Ý=0;Ú=0;Ƒ=true;return;}double ɠ=Math.Max((ʘ-ͼ).Length(),Math.Min(ͽ,Math.Sqrt(2*ã*ɂ)*0.8))
-;double ѥ=Math.Min(ɂ,ɠ*ɠ/(2*ã)+4);ƣ=Ͷ/ɂ*ѥ;Vector3D ƈ=ѡ(ƣ,Ț,ɔ,Ȱ);double Ѧ=ɠ/ã+1;bool Ɗ=ű==St.PreDock||ű==St.Align||ű==St.
-Creep;ƍ ѧ=null,Ѩ=null;Vector3D ʢ=Vector3D.Zero,ˁ=Vector3D.Zero;foreach(var ʓ in Ǝ){Vector3D ȯ=ʓ.ƃ+ʓ.Ƅ*(µ-ʓ.Ƌ);Vector3D у=ѡ(ƃ-
-ȯ,Ț,ɔ,Ȱ);Vector3D Ѥ=Ѣ+new Vector3D(ќ(ʓ.ƅ,ʓ.Ɔ,ʓ.Ƈ,Ț),ќ(ʓ.ƅ,ʓ.Ɔ,ʓ.Ƈ,ɔ),ќ(ʓ.ƅ,ʓ.Ɔ,ʓ.Ƈ,Ȱ));bool Ͻ=Ѡ(у,ƈ-ѡ(ʓ.Ƅ-ͼ,Ț,ɔ,Ȱ)*Ѧ,Ѥ);
-if(ʓ.Ƃ==Ƙ&&(Ͻ||(Math.Abs(у.X)<Ѥ.X&&Math.Abs(у.Z)<Ѥ.Z))){Ѩ=ʓ;ʢ=у;ˁ=Ѥ;}if(!Ͻ)continue;ѧ=ʓ;bool ѩ=Ѡ(-у,ѡ(ʓ.ƈ-(ʘ-ͼ)*Ѧ,Ț,ɔ,Ȱ),Ѥ
-);if(Ѩ==null&&!Ɗ&&(ѩ||ʓ.Ɗ||ƞ>15)){Ѩ=ʓ;ʢ=у;ˁ=Ѥ;Ƙ=ʓ.Ƃ;Ɲ=0;bool Ѫ=Ɩ<ʓ.Ɖ||(Ɩ==ʓ.Ɖ&&Me.EntityId<ʓ.Ƃ);bool ɵ=ʓ.Ɗ||Ѫ;double ѫ=ˁ.
-Y+0.5;double ʀ=ʓ.Ɗ?Vector3D.Dot(ȯ-ѣ,ɔ):Vector3D.Dot((ƃ+ȯ)*0.5-ѣ,ɔ);double ʮ=ʓ.Ɗ?ѫ:ѫ/2;Ɯ=ʀ+(ɵ?ʮ:-ʮ)+Vector3D.Dot(ʝ-ƃ,ɔ);}}
-ƍ Ѭ=Ѩ??ѧ;if(Ѭ!=null&&!Ɗ&&!Ɠ&&ƞ>20){double ƌ=ј();bool ѭ=!(Ɩ<Ѭ.Ɖ||(Ɩ==Ѭ.Ɖ&&Me.EntityId<Ѭ.Ƃ));if(ƌ<Ѭ.ƌ-1||(ƌ<Ѭ.ƌ+1&&ѭ)){
-double Ѯ=3*Math.Max(Ѣ.X,Math.Max(Ѣ.Y,Ѣ.Z));Ƣ=ʝ-Ͷ/ɂ*Ѯ-ѣ;for(int Ǟ=ƥ.Count-1;Ǟ>=0;Ǟ--)if(Vector3D.Distance(ƥ[Ǟ]+ѣ,ʝ)>=Ѯ){Ƣ=ƥ[Ǟ]+
-ѣ-ʝ;Ƣ=ʝ+Vector3D.Normalize(Ƣ)*Ѯ-ѣ;break;}ƚ=µ+65;Ɠ=true;ƞ=0;Ƙ=0;Ƭ=ʝ;ͽ=0;ƣ=Vector3D.Zero;ѯ();return;}}if(Ѩ!=null){Ɲ+=ơ;
-double Ѱ=Vector3D.Dot(ʝ-ѣ,ɔ);Vector3D ˋ=Ƭ+ɔ*(Ɯ-Vector3D.Dot(Ƭ-ѣ,ɔ));bool ѱ=Math.Abs(ʢ.Y)>=ˁ.Y;if(!ѱ&&Ɲ>3){double Ѳ=Vector3D.
-Dot(Ѩ.ƃ+Ѩ.Ƅ*(µ-Ѩ.Ƌ)-ѣ,ɔ)+Vector3D.Dot(ʝ-ƃ,ɔ);Ɯ=Ѳ+(Ɯ>=Ѳ?1:-1)*(ˁ.Y+0.5);}bool ѳ=Ɯ<Ѱ&&ƕ&&Ɯ<Vector3D.Dot(Ƥ-ѣ,ɔ)+Ѣ.Y+2;if(!ѱ&&(
-ѳ||Ɲ>8)){Vector3D Ѵ=ʝ-Ͷ/ɂ*(ˁ.X+ˁ.Z);Vector3D ȯ=Ѩ.ƃ+Ѩ.Ƅ*(µ-Ѩ.Ƌ);for(int Ǟ=ƥ.Count-1;Ǟ>=0;Ǟ--){Ѵ=ƥ[Ǟ]+ѣ;if(!Ѡ(ѡ(Ѵ+(ƃ-ʝ)-ȯ,Ț
-,ɔ,Ȱ),ѡ(Ѩ.ƈ,Ț,ɔ,Ȱ),ˁ)&&Vector3D.Distance(Ѵ,ʝ)>3)break;}Ƭ=Ѵ;ª="Drone in the way - backing up";}else if(!ѱ){Ƭ=ʝ+ɔ*(Ɯ-Ѱ);ª=
-"Drone ahead - moving "+(Ɯ>Ѱ?"up":"down");}else{Ƭ=ˋ;ª="Passing a drone";}ͽ=Math.Min(ͽ,10);ѯ();Vector3D ε=Ƭ-ʝ;foreach(var ʓ in Ǝ){if(ʓ==Ѩ)
-continue;Vector3D Ѥ=Ѣ+new Vector3D(ќ(ʓ.ƅ,ʓ.Ɔ,ʓ.Ƈ,Ț),ќ(ʓ.ƅ,ʓ.Ɔ,ʓ.Ƈ,ɔ),ќ(ʓ.ƅ,ʓ.Ɔ,ʓ.Ƈ,Ȱ));if(Ѡ(ѡ(ƃ-ʓ.ƃ-ʓ.Ƅ*(µ-ʓ.Ƌ),Ț,ɔ,Ȱ),ѡ(ε,Ț,ɔ,Ȱ
-),Ѥ)){Ƭ=ʝ;ͽ=0;break;}}double ђ=(Ƭ-ʝ).Length();ƣ=ͽ<=0||ђ<0.01?Vector3D.Zero:(Ƭ-ʝ)*(Math.Min(ђ,ѥ)/ђ);return;}Ƙ=0;if(ѧ==null
-)return;Ƭ=ʝ;ͽ=0;ƣ=Vector3D.Zero;ª="Drone ahead - waiting";ѯ();}void ѯ(){Ƒ=true;Ø-=ơ;Ý=0;Ú=0;ƞ+=ơ;if(ƞ<(Ɠ?20:100))return;ƞ
-=0;Ƙ=0;ƒ=true;}static string ǳ(string љ,string Ƨ){if(string.IsNullOrEmpty(љ))return"";string Ο=("dhc"+Ƨ).Replace(" ","").
-ToLower();foreach(var ϩ in љ.Split('\n')){int Ϫ=ϩ.IndexOf('=');if(Ϫ<0)continue;if(ϩ.Substring(0,Ϫ).Replace(" ","").ToLower()==Ο
-)return ϩ.Substring(Ϫ+1).Trim();}return"";}static double β(string љ,string Ƨ,double ѵ,double Ѷ,double ʆ){double Ƅ;if(!
-double.TryParse(ǳ(љ,Ƨ),out Ƅ))return ѵ;return Math.Max(Ѷ,Math.Min(ʆ,Ƅ));}static bool γ(string љ,string Ƨ,bool ѵ){string Ƅ=ǳ(љ,
-Ƨ).ToLower();if(Ƅ=="")return ѵ;return Ƅ=="true"||Ƅ=="yes"||Ƅ=="1"||Ƅ=="on";}static string ȑ(string ɠ)=>(ɠ??"").Replace(
-" ","").ToLower().Trim();static int ȥ(string ȍ,string ș){int Ǟ=0,ɣ=0;while(Ǟ<ȍ.Length&&ɣ<ș.Length){if(char.IsDigit(ȍ[Ǟ])&&
-char.IsDigit(ș[ɣ])){int ѷ=Ǟ,Ѹ=ɣ;while(Ǟ<ȍ.Length&&char.IsDigit(ȍ[Ǟ]))Ǟ++;while(ɣ<ș.Length&&char.IsDigit(ș[ɣ]))ɣ++;string ѹ=ȍ
-.Substring(ѷ,Ǟ-ѷ).TrimStart('0'),Ѻ=ș.Substring(Ѹ,ɣ-Ѹ).TrimStart('0');if(ѹ.Length!=Ѻ.Length)return ѹ.Length-Ѻ.Length;int ƃ
-=string.CompareOrdinal(ѹ,Ѻ);if(ƃ!=0)return ƃ;}else{if(ȍ[Ǟ]!=ș[ɣ])return ȍ[Ǟ]-ș[ɣ];Ǟ++;ɣ++;}}return(ȍ.Length-Ǟ)-(ș.Length-
-ɣ);}static string ǩ(Vector3D Ƅ)=>Ƅ.X.ToString("R")+","+Ƅ.Y.ToString("R")+","+Ƅ.Z.ToString("R");static bool Ψ(string ɠ,out
-Vector3D Ƅ){Ƅ=Vector3D.Zero;var ʓ=ɠ.Split(',');double ɖ,ɗ,Я;if(ʓ.Length!=3||!double.TryParse(ʓ[0],out ɖ)||!double.TryParse(ʓ[1],
-out ɗ)||!double.TryParse(ʓ[2],out Я))return false;Ƅ=new Vector3D(ɖ,ɗ,Я);return true;}
+MyTuple<long,string,int,bool,double>(Me.EntityId,ª,ƙ,ƍ,Ҡ()),new MyTuple<Vector3D,Vector3D,Vector3D>(Ɔ,ď.GetShipVelocities().
+LinearVelocity,Ʀ),new MyTuple<Vector3D,Vector3D,Vector3D>(ƈ,Ɖ,Ɗ)));}void δ(object ҡ){if(!(ҡ is MyTuple<MyTuple<long,string,int,bool,
+double>,MyTuple<Vector3D,Vector3D,Vector3D>,MyTuple<Vector3D,Vector3D,Vector3D>>))return;var ɓ=(MyTuple<MyTuple<long,string,
+int,bool,double>,MyTuple<Vector3D,Vector3D,Vector3D>,MyTuple<Vector3D,Vector3D,Vector3D>>)ҡ;if(ɓ.Item1.Item2!=ª)return;Ɛ ʤ=
+null;foreach(var Ң in Ƒ)if(Ң.ƅ==ɓ.Item1.Item1){ʤ=Ң;break;}if(ʤ==null){ʤ=new Ɛ();ʤ.ƅ=ɓ.Item1.Item1;Ƒ.Add(ʤ);}ʤ.ƌ=ɓ.Item1.
+Item3;ʤ.ƍ=ɓ.Item1.Item4;ʤ.Ə=ɓ.Item1.Item5;ʤ.Ɔ=ɓ.Item2.Item1;ʤ.Ƈ=ɓ.Item2.Item2;ʤ.Ƌ=ɓ.Item2.Item3;ʤ.ƈ=ɓ.Item3.Item1;ʤ.Ɖ=ɓ.Item3
+.Item2;ʤ.Ɗ=ɓ.Item3.Item3;ʤ.Ǝ=Á;}void ң(out Vector3D ɥ,out Vector3D ɂ,out Vector3D ȧ){Vector3D ʅ=ď.GetNaturalGravity()+ď.
+GetArtificialGravity();ɥ=ʅ.LengthSquared()>0.25?-Vector3D.Normalize(ʅ):Ŭ.Up;ɂ=Ŭ.Forward-ɥ*Vector3D.Dot(Ŭ.Forward,ɥ);if(ɂ.LengthSquared()<0.1
+)ɂ=Ŭ.Right-ɥ*Vector3D.Dot(Ŭ.Right,ɥ);ɂ=Vector3D.Normalize(ɂ);ȧ=Vector3D.Cross(ɂ,ɥ);}static double Ҥ(Vector3D ƈ,Vector3D Ɖ
+,Vector3D Ɗ,Vector3D Ȭ)=>Math.Abs(Vector3D.Dot(ƈ,Ȭ))+Math.Abs(Vector3D.Dot(Ɖ,Ȭ))+Math.Abs(Vector3D.Dot(Ɗ,Ȭ));static bool
+Ҩ(Vector3D ї,Vector3D Ƌ,Vector3D Ǳ){double ҥ=0,Ҧ=1;if(!ҧ(ї.X,Ƌ.X,Ǳ.X,ref ҥ,ref Ҧ)||!ҧ(ї.Y,Ƌ.Y,Ǳ.Y,ref ҥ,ref Ҧ)||!ҧ(ї.Z,Ƌ.
+Z,Ǳ.Z,ref ҥ,ref Ҧ))return false;if(Math.Abs(ї.X)<Ǳ.X&&Math.Abs(ї.Y)<Ǳ.Y&&Math.Abs(ї.Z)<Ǳ.Z)return Vector3D.Dot(Ƌ,ї)<0;
+return true;}static bool ҧ(double ї,double ɓ,double Ǳ,ref double ҥ,ref double Ҧ){if(Math.Abs(ɓ)<1e-9)return Math.Abs(ї)<Ǳ;
+double Ț=(-Ǳ-ї)/ɓ,Ȧ=(Ǳ-ї)/ɓ;ҥ=Math.Max(ҥ,Math.Min(Ț,Ȧ));Ҧ=Math.Min(Ҧ,Math.Max(Ț,Ȧ));return ҥ<=Ҧ;}static Vector3D ҩ(Vector3D Ƈ,
+Vector3D ȧ,Vector3D ɥ,Vector3D ɂ)=>new Vector3D(Vector3D.Dot(Ƈ,ȧ),Vector3D.Dot(Ƈ,ɥ),Vector3D.Dot(Ƈ,ɂ));bool ˑ(Vector3D ʮ,
+Vector3D Γ){if(!Ɠ)return false;Vector3D ɥ,ɂ,ȧ,Ɔ,ƈ,Ɖ,Ɗ;ң(out ɥ,out ɂ,out ȧ);ҟ(out Ɔ,out ƈ,out Ɖ,out Ɗ);Vector3D Ҫ=new Vector3D(Ҥ(
+ƈ,Ɖ,Ɗ,ȧ),Ҥ(ƈ,Ɖ,Ɗ,ɥ),Ҥ(ƈ,Ɖ,Ɗ,ɂ));foreach(var ʤ in Ƒ){if(Á-ʤ.Ǝ>3)continue;Vector3D Ǳ=Ҫ+new Vector3D(Ҥ(ʤ.ƈ,ʤ.Ɖ,ʤ.Ɗ,ȧ),Ҥ(ʤ.ƈ,
+ʤ.Ɖ,ʤ.Ɗ,ɥ),Ҥ(ʤ.ƈ,ʤ.Ɖ,ʤ.Ɗ,ɂ));if(Ҩ(ҩ(Ɔ-ʤ.Ɔ-ʤ.Ƈ*(Á-ʤ.Ǝ),ȧ,ɥ,ɂ),ҩ(Γ-ʮ,ȧ,ɥ,ɂ),Ǳ))return true;}return false;}void Κ(ref
+Vector3D Ư,ref double Θ,Vector3D ʮ,Vector3D ʩ,Vector3D Η){for(int ǣ=Ƒ.Count-1;ǣ>=0;ǣ--)if(Á-Ƒ[ǣ].Ǝ>3)Ƒ.RemoveAt(ǣ);Vector3D ҫ=ť?
+Ŭ.Translation:Vector3D.Zero;if(Á-ƣ>=1){ƣ=Á;if(ƨ.Count==0||Vector3D.Distance(ƨ[ƨ.Count-1],ʮ-ҫ)>2)ƨ.Add(ʮ-ҫ);if(ƨ.Count>15)
+ƨ.RemoveAt(0);}Vector3D Γ=Ư-ʮ;double ɓ=Γ.Length();if(!Ɠ||Θ<=0||ɓ<0.3){ƛ=0;return;}if(Ƒ.Count==0&&Á>=Ɲ){ƛ=0;return;}
+Vector3D ɥ,ɂ,ȧ,Ɔ,ƈ,Ɖ,Ɗ;ң(out ɥ,out ɂ,out ȧ);ҟ(out Ɔ,out ƈ,out Ɖ,out Ɗ);Vector3D Ҫ=new Vector3D(Ҥ(ƈ,Ɖ,Ɗ,ȧ)+M,Ҥ(ƈ,Ɖ,Ɗ,ɥ)+M,Ҥ(ƈ,Ɖ,Ɗ
+,ɂ));Ҫ.Z+=M;if(Á<Ɲ){Ư=ƥ+ҫ;Θ=Math.Min(Θ,5);foreach(var ʤ in Ƒ){Vector3D Ҭ=Ҫ+new Vector3D(Ҥ(ʤ.ƈ,ʤ.Ɖ,ʤ.Ɗ,ȧ),Ҥ(ʤ.ƈ,ʤ.Ɖ,ʤ.Ɗ,ɥ)
+,Ҥ(ʤ.ƈ,ʤ.Ɖ,ʤ.Ɗ,ɂ));if(Ҩ(ҩ(Ɔ-ʤ.Ɔ-ʤ.Ƈ*(Á-ʤ.Ǝ),ȧ,ɥ,ɂ),ҩ(Ư-ʮ,ȧ,ɥ,ɂ),Ҭ)){Ư=ʮ;Θ=0;break;}}Ʀ=Θ<=0?Vector3D.Zero:Ư-ʮ;À=
+"Backed off - trying again in "+(Ɲ-Á).ToString("0")+" s";Û-=Ƥ;à=0;Ý=0;Ɣ=true;return;}double ɱ=Math.Max((ʩ-Η).Length(),Math.Min(Θ,Math.Sqrt(2*æ*ɓ)*0.8))
+;double ҭ=Math.Min(ɓ,ɱ*ɱ/(2*æ)+4);Ʀ=Γ/ɓ*ҭ;Vector3D Ƌ=ҩ(Ʀ,ȧ,ɥ,ɂ);double Ү=ɱ/æ+1;bool ƍ=Ŵ==St.PreDock||Ŵ==St.Align||Ŵ==St.
+Creep;Ɛ ү=null,Ұ=null;Vector3D ʳ=Vector3D.Zero,Ǳ=Vector3D.Zero;foreach(var ʤ in Ƒ){Vector3D Ɂ=ʤ.Ɔ+ʤ.Ƈ*(Á-ʤ.Ǝ);Vector3D ї=ҩ(Ɔ-
+Ɂ,ȧ,ɥ,ɂ);Vector3D Ҭ=Ҫ+new Vector3D(Ҥ(ʤ.ƈ,ʤ.Ɖ,ʤ.Ɗ,ȧ),Ҥ(ʤ.ƈ,ʤ.Ɖ,ʤ.Ɗ,ɥ),Ҥ(ʤ.ƈ,ʤ.Ɖ,ʤ.Ɗ,ɂ));bool Г=Ҩ(ї,Ƌ-ҩ(ʤ.Ƈ-Η,ȧ,ɥ,ɂ)*Ү,Ҭ);
+if(ʤ.ƅ==ƛ&&(Г||(Math.Abs(ї.X)<Ҭ.X&&Math.Abs(ї.Z)<Ҭ.Z))){Ұ=ʤ;ʳ=ї;Ǳ=Ҭ;}if(!Г)continue;ү=ʤ;bool ұ=Ҩ(-ї,ҩ(ʤ.Ƌ-(ʩ-Η)*Ү,ȧ,ɥ,ɂ),Ҭ
+);if(Ұ==null&&!ƍ&&(ұ||ʤ.ƍ||ơ>15)){Ұ=ʤ;ʳ=ї;Ǳ=Ҭ;ƛ=ʤ.ƅ;Ơ=0;bool Ҳ=ƙ<ʤ.ƌ||(ƙ==ʤ.ƌ&&Me.EntityId<ʤ.ƅ);bool ʆ=ʤ.ƍ||Ҳ;double ҳ=Ǳ.
+Y+0.5;double ʑ=ʤ.ƍ?Vector3D.Dot(Ɂ-ҫ,ɥ):Vector3D.Dot((Ɔ+Ɂ)*0.5-ҫ,ɥ);double ʿ=ʤ.ƍ?ҳ:ҳ/2;Ɵ=ʑ+(ʆ?ʿ:-ʿ)+Vector3D.Dot(ʮ-Ɔ,ɥ);}}
+Ɛ Ҵ=Ұ??ү;if(Ҵ!=null&&!ƍ&&!Ɩ&&ơ>20){double Ə=Ҡ();bool ҵ=!(ƙ<Ҵ.ƌ||(ƙ==Ҵ.ƌ&&Me.EntityId<Ҵ.ƅ));if(Ə<Ҵ.Ə-1||(Ə<Ҵ.Ə+1&&ҵ)){
+double Ѭ=3*Math.Max(Ҫ.X,Math.Max(Ҫ.Y,Ҫ.Z));ƥ=ʮ-Γ/ɓ*Ѭ-ҫ;for(int ǣ=ƨ.Count-1;ǣ>=0;ǣ--)if(Vector3D.Distance(ƨ[ǣ]+ҫ,ʮ)>=Ѭ){ƥ=ƨ[ǣ]+
+ҫ-ʮ;ƥ=ʮ+Vector3D.Normalize(ƥ)*Ѭ-ҫ;break;}Ɲ=Á+65;Ɩ=true;ơ=0;ƛ=0;Ư=ʮ;Θ=0;Ʀ=Vector3D.Zero;Ҷ();return;}}if(Ұ!=null){Ơ+=Ƥ;
+double ҷ=Vector3D.Dot(ʮ-ҫ,ɥ);Vector3D Ͳ=Ư+ɥ*(Ɵ-Vector3D.Dot(Ư-ҫ,ɥ));bool Ҹ=Math.Abs(ʳ.Y)>=Ǳ.Y;if(!Ҹ&&Ơ>3){double ҹ=Vector3D.
+Dot(Ұ.Ɔ+Ұ.Ƈ*(Á-Ұ.Ǝ)-ҫ,ɥ)+Vector3D.Dot(ʮ-Ɔ,ɥ);Ɵ=ҹ+(Ɵ>=ҹ?1:-1)*(Ǳ.Y+0.5);}bool Һ=Ɵ<ҷ&&Ƙ&&Ɵ<Vector3D.Dot(Ƨ-ҫ,ɥ)+Ҫ.Y+2;if(!Ҹ&&(
+Һ||Ơ>8)){Vector3D һ=ʮ-Γ/ɓ*(Ǳ.X+Ǳ.Z);Vector3D Ɂ=Ұ.Ɔ+Ұ.Ƈ*(Á-Ұ.Ǝ);for(int ǣ=ƨ.Count-1;ǣ>=0;ǣ--){һ=ƨ[ǣ]+ҫ;if(!Ҩ(ҩ(һ+(Ɔ-ʮ)-Ɂ,ȧ
+,ɥ,ɂ),ҩ(Ұ.Ƌ,ȧ,ɥ,ɂ),Ǳ)&&Vector3D.Distance(һ,ʮ)>3)break;}Ư=һ;À="Drone in the way - backing up";}else if(!Ҹ){Ư=ʮ+ɥ*(Ɵ-ҷ);À=
+"Drone ahead - moving "+(Ɵ>ҷ?"up":"down");}else{Ư=Ͳ;À="Passing a drone";}Θ=Math.Min(Θ,10);Ҷ();Vector3D ω=Ư-ʮ;foreach(var ʤ in Ƒ){if(ʤ==Ұ)
+continue;Vector3D Ҭ=Ҫ+new Vector3D(Ҥ(ʤ.ƈ,ʤ.Ɖ,ʤ.Ɗ,ȧ),Ҥ(ʤ.ƈ,ʤ.Ɖ,ʤ.Ɗ,ɥ),Ҥ(ʤ.ƈ,ʤ.Ɖ,ʤ.Ɗ,ɂ));if(Ҩ(ҩ(Ɔ-ʤ.Ɔ-ʤ.Ƈ*(Á-ʤ.Ǝ),ȧ,ɥ,ɂ),ҩ(ω,ȧ,ɥ,ɂ
+),Ҭ)){Ư=ʮ;Θ=0;break;}}double Ҝ=(Ư-ʮ).Length();Ʀ=Θ<=0||Ҝ<0.01?Vector3D.Zero:(Ư-ʮ)*(Math.Min(Ҝ,ҭ)/Ҝ);return;}ƛ=0;if(ү==null
+)return;Ư=ʮ;Θ=0;Ʀ=Vector3D.Zero;À="Drone ahead - waiting";Ҷ();}void Ҷ(){Ɣ=true;Û-=Ƥ;à=0;Ý=0;ơ+=Ƥ;if(ơ<(Ɩ?20:100))return;ơ
+=0;ƛ=0;ƕ=true;}static string Ȁ(string ҡ,string ƪ){if(string.IsNullOrEmpty(ҡ))return"";string ΰ=("dhc"+ƪ).Replace(" ","").
+ToLower();foreach(var Ͼ in ҡ.Split('\n')){int Ͽ=Ͼ.IndexOf('=');if(Ͽ<0)continue;if(Ͼ.Substring(0,Ͽ).Replace(" ","").ToLower()==ΰ
+)return Ͼ.Substring(Ͽ+1).Trim();}return"";}static double φ(string ҡ,string ƪ,double Ҽ,double ҽ,double ʗ){double Ƈ;if(!
+double.TryParse(Ȁ(ҡ,ƪ),out Ƈ))return Ҽ;return Math.Max(ҽ,Math.Min(ʗ,Ƈ));}static bool χ(string ҡ,string ƪ,bool Ҽ){string Ƈ=Ȁ(ҡ,
+ƪ).ToLower();if(Ƈ=="")return Ҽ;return Ƈ=="true"||Ƈ=="yes"||Ƈ=="1"||Ƈ=="on";}static string Ȟ(string ɱ)=>(ɱ??"").Replace(
+" ","").ToLower().Trim();static int ȷ(string Ț,string Ȧ){int ǣ=0,ɴ=0;while(ǣ<Ț.Length&&ɴ<Ȧ.Length){if(char.IsDigit(Ț[ǣ])&&
+char.IsDigit(Ȧ[ɴ])){int Ҿ=ǣ,ҿ=ɴ;while(ǣ<Ț.Length&&char.IsDigit(Ț[ǣ]))ǣ++;while(ɴ<Ȧ.Length&&char.IsDigit(Ȧ[ɴ]))ɴ++;string Ӏ=Ț
+.Substring(Ҿ,ǣ-Ҿ).TrimStart('0'),Ӂ=Ȧ.Substring(ҿ,ɴ-ҿ).TrimStart('0');if(Ӏ.Length!=Ӂ.Length)return Ӏ.Length-Ӂ.Length;int Ɔ
+=string.CompareOrdinal(Ӏ,Ӂ);if(Ɔ!=0)return Ɔ;}else{if(Ț[ǣ]!=Ȧ[ɴ])return Ț[ǣ]-Ȧ[ɴ];ǣ++;ɴ++;}}return(Ț.Length-ǣ)-(Ȧ.Length-
+ɴ);}static string Ǯ(Vector3D Ƈ)=>Ƈ.X.ToString("R")+","+Ƈ.Y.ToString("R")+","+Ƈ.Z.ToString("R");static bool μ(string ɱ,out
+Vector3D Ƈ){Ƈ=Vector3D.Zero;var ʤ=ɱ.Split(',');double ɧ,ɨ,θ;if(ʤ.Length!=3||!double.TryParse(ʤ[0],out ɧ)||!double.TryParse(ʤ[1],
+out ɨ)||!double.TryParse(ʤ[2],out θ))return false;Ƈ=new Vector3D(ɧ,ɨ,θ);return true;}

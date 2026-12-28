@@ -1,6 +1,6 @@
 using System; using System.Collections.Generic;
 namespace VRageMath {
- public struct Vector3D {
+ public struct Vector3D { public static Vector3D UnitX{get{return new Vector3D();}} public static Vector3D UnitY{get{return new Vector3D();}} public static Vector3D UnitZ{get{return new Vector3D();}}
   public double X,Y,Z; public Vector3D(double x,double y,double z){X=x;Y=y;Z=z;}
   public static Vector3D Zero; 
   public double Length(){return 0;} public double LengthSquared(){return 0;} public double Normalize(){return 0;}
@@ -19,7 +19,7 @@ namespace VRageMath {
  public static class Base6Directions { public enum Direction { Forward, Backward, Left, Right, Up, Down } }
  public struct BoundingSphereD { public Vector3D Center; public double Radius; }
  public struct Vector2 { public float X,Y; }
- public struct Vector3I { public int X,Y,Z; public static bool operator==(Vector3I a,Vector3I b){return true;} public static bool operator!=(Vector3I a,Vector3I b){return false;} public override bool Equals(object o){return false;} public override int GetHashCode(){return 0;} }
+ public struct Vector3I { public int X,Y,Z; public Vector3I(int x,int y,int z){X=x;Y=y;Z=z;} public static bool operator==(Vector3I a,Vector3I b){return true;} public static bool operator!=(Vector3I a,Vector3I b){return false;} public override bool Equals(object o){return false;} public override int GetHashCode(){return 0;} }
  public struct BoundingBoxD { public Vector3D Center, HalfExtents, Extents, Size; }
  public static class MathHelper { public static double Clamp(double v,double a,double b){return v;} public static double ToRadians(double d){return d;} public static double ToDegrees(double d){return d;} }
 }

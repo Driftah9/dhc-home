@@ -6,7 +6,7 @@ Subscribed items live on the Windows PC (10.0.0.2, `ssh windows-build`):
 `POST https://api.steampowered.com/ISteamRemoteStorage/GetPublishedFileDetails/v1/` (no key; itemcount + publishedfileids[n]).
 Query only the specific IDs needed — never dump the whole subscription list.
 Reference use only: study how they solved a problem; don't copy code into a release.
-Windows temp files go in `%TEMP%` (`C:\Users\Stryder\AppData\Local\Temp`), not the user profile root.
+Windows temp files go in `%TEMP%`, not the user profile root.
 
 ## Subscribed (verified titles)
 | Reference | Workshop ID | Notes |

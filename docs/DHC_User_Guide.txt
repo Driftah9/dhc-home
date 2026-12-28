@@ -116,7 +116,9 @@ If a pad's facing was copied from another pad of the same type but its docking s
 Each view fits the screen by itself (font size and screen size are measured) and [b]scrolls[/b] when the list is longer - the header stays, the rest moves on every few seconds. [b]DHC Screen=2[/b] picks a screen on a multi-screen block. [b]DHC Lines=[/b] forces a number of lines if the automatic fit doesn't suit you.
 
 [h2]7. Base PB Custom Data - simple and fully customised[/h2]
-Lines under the [b][Drone Defaults][/b] header are handed to every drone when it joins. They only fill in settings a drone doesn't already have, so a drone's own line always wins. Drone names are set here too: [b]DHC NamePattern[/b] decides what every auto drone is called.
+Lines under the [b][Drone Defaults][/b] header are handed to every drone when it joins. Only blanks are filled, so a drone's own line wins. [b]DHC NamePattern[/b] names every auto drone.
+
+[b]PUSH[/b] re-sends defaults to roster drones (blanks only); [b]PUSH FORCE[/b] overwrites. Optional target: [b]PUSH Dock_4[/b].
 
 [b]Simple base PB setup[/b] - a good general setup:
 [code]DHC Homebase=Last_stand
@@ -392,6 +394,10 @@ All settings are [b]DHC <name>=<value>[/b] lines in Custom Data. Spaces and capi
 [h2]Block name tags (drone)[/h2]
 [b][DHC][/b] on the Remote Control / connector to use, or on an LCD to show status. [b][DHC:2][/b] on a cockpit = show status on its screen 2.
 
+
+[h2]Hangars and light paths (preview, v3.37)[/h2]
+[b]DHC Hangar=yes[/b] on the base PB turns on hangar measuring. [b]DHC Light=node[/b] (or [b]node in[/b] / [b]node out[/b], or [b]path[/b]) on any block marks a light; the words are not case-sensitive. The base remembers each light by its place, so a light that is destroyed stays on the route until [b]FORGETLIGHTS[/b] is run.
+Diag shows, per dock: the free air above the pad (or no ceiling), the route to a node in and out, and the narrowest width of each leg. [b]Drones do not fly these routes yet[/b] - this is for checking the map in game first.
 
 ========================= PART 6 =========================
 [h1]Troubleshooting[/h1]

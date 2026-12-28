@@ -1,8 +1,10 @@
 # DHC Home: drone carrier & base docking
 
+> ⚠️ **Development phase.** This project is still in active development and changes often. It is not a complete product. Expect rough edges, untested features, and behaviour that shifts between versions. Test on a copy of your save before relying on it.
+
 **DHC = Drone Host Controller.** A Space Engineers Programmable Block script for both ends of a drone fleet. Put it on your carrier or base and on every drone. It launches your drones, hands them to the AI to fight, and brings them home and docks them on their own pads, whether home is a station on an asteroid or a carrier flying at speed.
 
-- **Script:** [`scripts/DHC_Home.cs`](scripts/DHC_Home.cs) (current: v3.34)
+- **Script:** [`scripts/DHC_Home.cs`](scripts/DHC_Home.cs) (current: v3.37, in-game testing pending)
 - **User guide:** [`docs/DHC_User_Guide.txt`](docs/DHC_User_Guide.txt)
 - **Mods required:** none
 

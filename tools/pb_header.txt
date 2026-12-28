@@ -1,4 +1,4 @@
-// DHC Home v3.35 (test build - full commented source: DHC_Home.cs)
+// DHC Home v3.37 (test build - full commented source: DHC_Home.cs)
 // QUICK SETUP: base PB DHC Homebase=<name> | connectors DHC Connect=<name> or All
 // UP: DHC PadClass=Up on ONE standard connector facing up (ships: Remote Control top), or DHC BaseUp= on base PB. Landing pads: dock one by hand once.
 // Drone: DHC Homedest=auto  DHC Connect=auto   |  Move a drone: base arg MOVE <drone> <dock>, or edit the drone's DHC Connect=

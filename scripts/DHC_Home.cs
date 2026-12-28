@@ -1,5 +1,5 @@
 // =====================================================================
-// DHC Home v3.35 - one script, role set by Custom Data
+// DHC Home v3.37 - one script, role set by Custom Data
 //
 // QUICK SETUP - new base
 //   1. Base PB Custom Data:     DHC Homebase=<name>
@@ -126,6 +126,7 @@ const string TAG_STAT = "DHC_STAT";
 const string TAG_ASSIGN = "DHC_ASSIGN";
 const string TAG_VISIT = "DHC_VISIT";
 const string TAG_PEER = "DHC_PEER";    // drone -> drone: my box and where I am heading
+const string FORCE_MARK = "#force";   // first line of a PUSH FORCE defaults block: overwrite the drone's own values
 const string TAG_RANK = "DHC_RANK";    // base -> drone: seniority (lower = senior)
 const double PEER_GAP = 1.5;          // m kept between two boxes
 const double GYRO_GAIN = 2.0;     // rad/s of turn rate per rad of error
@@ -325,6 +326,8 @@ class RE
     public Vector3D pos;
     public Vector3D lift = new Vector3D(9, 9, 9);  // thrust / weight on an Up, Side, Down pad (9 = no gravity)
     public bool managed, lost, conflict;
+    public int pushLeft;              // PUSH: sends still to go (re-sent so a drone that was out of range gets it)
+    public bool pushForce;            // PUSH FORCE: drone overwrites its own values
 }
 List<RE> roster = new List<RE>();
 List<string> logLines = new List<string>();
@@ -369,6 +372,8 @@ void Save()
         sb.Append("\nR|" + e.id + "|" + e.name.Replace("|", "") + "|" + e.dock.Replace("|", "") + "|"
                   + (e.managed ? "1" : "0") + "|" + (e.lost ? "1" : "0") + "|" + e.visit.Replace("|", "") + "|" + e.rank + "|" + e.claim.Replace("|", ""));
     if (antId != 0) sb.Append("\nA|" + antId + "|" + antNormal.ToString("0") + "|" + antSet.ToString("0"));
+    foreach (var h in hLights)
+        sb.Append("\nL|" + h.cell.X + "|" + h.cell.Y + "|" + h.cell.Z + "|" + h.kind);
     Storage = sb.ToString();
 }
 
@@ -381,12 +386,16 @@ void Main(string argument, UpdateType updateSource)
     myPath = Vector3D.Zero; yielding = false; peerDt = dt; hasFloor = false;
     ReadIGC();
     if (!string.IsNullOrWhiteSpace(argument)) HandleArg(argument.Trim());
+    if (hostOn) PushTick();
+    if (hostOn) RunRouteJob();
 
     if (cfgTimer >= 5)
     {
         cfgTimer = 0;
         LoadCfg(false);
+        if (hostOn) EnsureDefaultsSection();
         HostScan();
+        if (hostOn) ScanLights();
         if (hostOn) ScanBaseDisplays();
         if (droneOn)
         {
@@ -523,6 +532,33 @@ void HandleArg(string a)
             lastMsg = "STRIPNAME: " + n + " block names cleaned (rename the grid in the Info tab by hand)";
             break;
         }
+        case "PUSH":
+        {
+            // PUSH [name|dock|all]  or  PUSH FORCE [name|dock|all]: re-send [Drone Defaults] to roster drones
+            if (!hostOn) { lastMsg = "This PB is not a homebase (set DHC Homebase=)"; return; }
+            if (defaultsText.Trim() == "") { lastMsg = "No [Drone Defaults] lines to push - add some under [Drone Defaults] in Custom Data"; return; }
+            var words = (parts.Length > 1 ? parts[1] : "").Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            bool force = words.Length > 0 && Norm(words[0]) == "force";
+            string who = force ? (words.Length > 1 ? words[1] : "all") : (words.Length > 0 ? words[0] : "all");
+            string t = Norm(who);
+            int n = 0;
+            foreach (var e in roster)
+            {
+                if (e.lost || e.addr == 0) continue;
+                if (!(t == "all" || Norm(e.name) == t || (e.dock != "" && Norm(e.dock) == t))) continue;
+                e.pushLeft = 3; e.pushForce = force; e.lastAssign = -99;
+                n++;
+            }
+            Log("PUSH" + (force ? " FORCE" : "") + " " + who + ": defaults sent to " + n + " drone(s)");
+            lastMsg = "PUSH" + (force ? " FORCE" : "") + " " + who + ": " + n + " drone(s)";
+            break;
+        }
+        case "FORGETLIGHTS":
+            // forget every remembered hangar/path light (they come back if their block still has DHC Light=)
+            if (!hostOn) { lastMsg = "This PB is not a homebase (set DHC Homebase=)"; return; }
+            hLights.Clear(); hSig = ""; ScanLights(); Save();
+            lastMsg = "Light memory cleared (" + hLights.Count + " light(s) found again)";
+            break;
         case "RESCAN":
             ScanBlocks(true); HostScan(); lastMsg = "Blocks rescanned";
             break;
@@ -1873,6 +1909,13 @@ void LoadStorage()
     foreach (var line in lines)
     {
         var p = line.Split('|');
+        if (p[0] == "L" && p.Length >= 5)      // v3.37: a remembered hangar/path light (cell + kind); present is re-read on the next scan
+        {
+            int x, y, z;
+            if (int.TryParse(p[1], out x) && int.TryParse(p[2], out y) && int.TryParse(p[3], out z) && LightKind(p[4]) != null)
+                hLights.Add(new HLight { cell = new Vector3I(x, y, z), kind = LightKind(p[4]), present = false });
+            continue;
+        }
         if (p[0] == "A" && p.Length >= 4)      // v3.35: an antenna we raised for the leash - restore it later
         {
             long.TryParse(p[1], out antId); float.TryParse(p[2], out antNormal); float.TryParse(p[3], out antSet);
@@ -2318,7 +2361,8 @@ void HandleAssign(string name, string dock, string defs)
 {
     if (attached) return;
     string oldName = cfgName, oldConn = cfgConnect;
-    int added = ApplyDefaults(defs);
+    bool force = defs != null && defs.StartsWith(FORCE_MARK);
+    int added = ApplyDefaults(defs, force);
     string newConn = dock == "" ? "reserve" : dock;
     bool nameCh = Norm(name) != Norm(oldName), dockCh = Norm(newConn) != Norm(oldConn);
     if (nameCh) SetCfgLine("Name", name);
@@ -2465,7 +2509,8 @@ void ReserveHold(string why)
 }
 
 // Fill in "DHC ..." lines from the homebase's [Drone Defaults] that this drone doesn't have yet.
-int ApplyDefaults(string defs)
+// PUSH FORCE (force=true) overwrites values the drone already has; plain joins only fill blanks.
+int ApplyDefaults(string defs, bool force)
 {
     if (string.IsNullOrEmpty(defs)) return 0;
     int n = 0;
@@ -2478,8 +2523,11 @@ int ApplyDefaults(string defs)
         k = k.Substring(3).Trim();
         string nk = Norm(k);
         if (nk == "homebase" || nk == "homedest" || nk == "connect" || nk == "name" || nk == "key") continue;
-        if (Cfg(MainSection(Me.CustomData), k) != "") continue;
-        SetCfgLine(k, raw.Substring(eq + 1).Trim());
+        string val = raw.Substring(eq + 1).Trim();
+        string have = Cfg(MainSection(Me.CustomData), k);
+        if (!force && have != "") continue;
+        if (have == val) continue;
+        SetCfgLine(k, val);
         n++;
     }
     return n;
@@ -2889,12 +2937,26 @@ static string FormatPattern(string p, int n)
     return p.Substring(0, a) + n.ToString().PadLeft(b - a, '0') + p.Substring(b);
 }
 
+// Re-send a pending PUSH every 2 s until each drone has had it 3 times (ASSIGN is idempotent).
+void PushTick()
+{
+    foreach (var e in roster)
+    {
+        if (e.pushLeft <= 0 || e.addr == 0 || e.lost) continue;
+        if (clock - e.lastAssign < 2) continue;
+        SendAssign(e);
+        e.pushLeft--;
+        if (e.pushLeft == 0) e.pushForce = false;
+    }
+}
+
 void SendAssign(RE e)
 {
     if (e.addr == 0 || clock - e.lastAssign < 2) return;
     e.lastAssign = clock;
     IGC.SendUnicastMessage(e.addr, TAG_ASSIGN,
-        new MyTuple<string, string, string, string, string>(hostName, cfgKey, e.name, e.dock, defaultsText + "\n!" + e.note));
+        new MyTuple<string, string, string, string, string>(hostName, cfgKey, e.name, e.dock,
+            (e.pushForce ? FORCE_MARK + "\n" : "") + defaultsText + "\n!" + e.note));
     e.note = "";
 }
 
@@ -3304,6 +3366,7 @@ List<string> DiagLines()
     var o = new List<string>();
     var iss = new List<string>();
     foreach (var w in hostWarn.Split('\n')) if (w.Trim() != "") iss.Add(w.Replace("WARNING: ", ""));
+    foreach (var w in hWarn.Split('\n')) if (w.Trim() != "") iss.Add(w);
     if (!baseUpKnown) iss.Add("Up is assumed (" + baseUpSrc + ") - DHC PadClass=Up on a standard connector facing up, or DHC BaseUp=");
     if (velSource.StartsWith("Estimated")) iss.Add("Moving base without Remote Control - docking less precise");
     foreach (var r in roster)
@@ -3319,6 +3382,8 @@ List<string> DiagLines()
     foreach (var i in iss) o.Add(" ! " + i);
     o.Add("");
     o.Add("Up: " + baseUpSrc + "   Velocity: " + velSource);
+    if (hLines.Count > 0) foreach (var hl in hLines) o.Add(hl);
+    else o.Add("Hangar / paths: no lights found (DHC Light=node on a block)");
     var dl = DockLines();
     for (int i = 1; i < dl.Count; i++) o.Add(dl[i]);
     foreach (var kv in typeFace) o.Add("Pad type " + kv.Key + ": face " + DIRN[kv.Value] + " (from " + typeFrom[kv.Key] + ")");
@@ -3329,6 +3394,278 @@ List<string> DiagLines()
     o.Add("Recent:");
     for (int i = logLines.Count - 1; i >= 0 && i >= logLines.Count - 5; i--) o.Add("   " + logLines[i]);
     return o;
+}
+
+// =====================================================================
+// HANGAR + LIGHT PATHS (v3.37, base side) - measures and routes only. Drones do not fly these yet.
+// Lights: any block on this grid with "DHC Light=node | node in | node out | path" in its Custom Data.
+// Remembered by grid cell, so a destroyed light keeps its place in the route until FORGETLIGHTS.
+// =====================================================================
+class HLight { public Vector3I cell; public string kind = ""; public bool present; }
+class HLink { public int u, v; public double metres; public double width; }   // width: narrowest clear width (m); -1 = no wall within 40 blocks; -2 = dock link
+class HPair { public bool dock; public int u, v; }                            // light-light (u,v = light indices) or dock-light (u = dock index, v = light)
+
+List<HLight> hLights = new List<HLight>();
+List<HLink> hLinks = new List<HLink>();
+List<HPair> hJob = new List<HPair>();
+int hJobTotal = 0;
+List<string> hLines = new List<string>();     // what Diag shows for the hangar and paths
+List<double> hCeil = new List<double>();      // per dock: metres of free air above the pad, -1 = none within 60 blocks
+string hSig = "", hWarn = "";
+bool hangarOn = false;
+
+static string LightKind(string raw)
+{
+    string n = string.Join(" ", (raw ?? "").ToLower().Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries));
+    return (n == "node" || n == "node in" || n == "node out" || n == "path") ? n : null;
+}
+
+HLight FindLight(Vector3I c)
+{
+    foreach (var h in hLights) if (h.cell.X == c.X && h.cell.Y == c.Y && h.cell.Z == c.Z) return h;
+    return null;
+}
+
+static Vector3D CellPos(Vector3I c, float gs) { return new Vector3D(c.X * gs, c.Y * gs, c.Z * gs); }
+
+static Vector3I RoundCell(Vector3D p, float gs)
+{
+    return new Vector3I((int)Math.Round(p.X / gs), (int)Math.Round(p.Y / gs), (int)Math.Round(p.Z / gs));
+}
+
+// Half-cell steps along a..b; any block in between means the line is not clear.
+// Centreline only for now: the tube is not yet widened to the biggest drone.
+bool LineClear(Vector3D a, Vector3D b, IMyCubeGrid g, float gs)
+{
+    double len = (b - a).Length();
+    int steps = Math.Max(1, (int)Math.Ceiling(len / (gs * 0.5)));
+    for (int k = 1; k < steps; k++)
+    {
+        Vector3D p = a + (b - a) * ((double)k / steps);
+        if (g.CubeExists(RoundCell(p, gs))) return false;
+    }
+    return true;
+}
+
+// Narrowest clear width of a leg, sampled every block. Walks sideways on the grid axis most
+// perpendicular to the leg (grid Y preferred, so horizontal legs measure their side walls).
+double LegWidth(Vector3D a, Vector3D b, IMyCubeGrid g, float gs)
+{
+    Vector3D d = b - a;
+    double len = d.Length();
+    if (len < 1e-6) return -1;
+    d /= len;
+    Vector3D perp = Vector3D.Cross(d, Vector3D.UnitY);
+    if (perp.LengthSquared() < 0.1) perp = Vector3D.Cross(d, Vector3D.UnitX);
+    int axis = 0;
+    if (Math.Abs(perp.Y) >= Math.Abs(perp.X) && Math.Abs(perp.Y) >= Math.Abs(perp.Z)) axis = 1;
+    else if (Math.Abs(perp.Z) >= Math.Abs(perp.X)) axis = 2;
+    double best = -1;
+    int samples = Math.Max(1, (int)Math.Ceiling(len / gs));
+    for (int s = 0; s <= samples; s++)
+    {
+        Vector3I c = RoundCell(a + (b - a) * ((double)s / samples), gs);
+        int[] sides = new int[2];
+        bool capped = false;
+        for (int sg = 0; sg < 2; sg++)
+        {
+            int dir = sg == 0 ? 1 : -1, k = 1;
+            for (; k <= 40; k++)
+            {
+                Vector3I p = c;
+                if (axis == 0) p.X += dir * k; else if (axis == 1) p.Y += dir * k; else p.Z += dir * k;
+                if (g.CubeExists(p)) break;
+            }
+            if (k > 40) capped = true;
+            sides[sg] = k - 1;
+        }
+        if (capped) continue;                     // no wall within 40 blocks on one side: this sample proves nothing
+        double w = (sides[0] + sides[1] + 1) * gs;
+        if (best < 0 || w < best) best = w;
+    }
+    return best;
+}
+
+// Metres of free air above a dock, walking straight out of its face. -1 = no block within 60 cells.
+double CeilingAbove(IMyShipConnector c, int i)
+{
+    var g = Me.CubeGrid;
+    float gs = g.GridSize;
+    Vector3D w = (i >= 0 && i < dockFace.Count) ? c.WorldMatrix.GetDirectionVector((Base6Directions.Direction)dockFace[i]) : c.WorldMatrix.Forward;
+    Vector3D gd = Vector3D.TransformNormal(w, MatrixD.Transpose(g.WorldMatrix));
+    Vector3I step = new Vector3I(0, 0, 0);
+    double ax = Math.Abs(gd.X), ay = Math.Abs(gd.Y), az = Math.Abs(gd.Z);
+    if (ax >= ay && ax >= az) step.X = gd.X >= 0 ? 1 : -1;
+    else if (ay >= az) step.Y = gd.Y >= 0 ? 1 : -1;
+    else step.Z = gd.Z >= 0 ? 1 : -1;
+    for (int k = 1; k <= 60; k++)
+    {
+        var p = new Vector3I(c.Position.X + step.X * k, c.Position.Y + step.Y * k, c.Position.Z + step.Z * k);
+        if (g.CubeExists(p)) return (k - 1) * gs;
+    }
+    return -1;
+}
+
+// Called from the 5 s timer on a homebase. Re-reads the lights, updates memory, and starts a route scan when anything moved.
+void ScanLights()
+{
+    hWarn = "";
+    hangarOn = Flag(MainSection(Me.CustomData), "Hangar", false);
+    var blocks = new List<IMyTerminalBlock>();
+    GridTerminalSystem.GetBlocksOfType(blocks, b => Cfg(b.CustomData, "Light") != "");
+    foreach (var h in hLights) h.present = false;
+    foreach (var b in blocks)
+    {
+        string raw = Cfg(b.CustomData, "Light");
+        if (b.CubeGrid != Me.CubeGrid) { hWarn += "light '" + b.CustomName + "' is on another grid - not used\n"; continue; }
+        string kind = LightKind(raw);
+        if (kind == null) { hWarn += "light '" + b.CustomName + "': unknown DHC Light=" + raw + " (node, node in, node out, path)\n"; continue; }
+        HLight h = FindLight(b.Position);
+        if (h == null) { h = new HLight { cell = b.Position }; hLights.Add(h); }
+        h.kind = kind; h.present = true;
+    }
+    if (hangarOn && !hLights.Exists(h => h.kind.StartsWith("node") && h.present))
+        hWarn += "DHC Hangar=yes but no present node light (DHC Light=node / node in / node out)\n";
+
+    var sb = new StringBuilder();
+    foreach (var h in hLights) sb.Append(h.cell.X + "," + h.cell.Y + "," + h.cell.Z + ":" + h.kind + ":" + (h.present ? "1" : "0") + ";");
+    foreach (var c in docks) sb.Append("D" + c.Position.X + "," + c.Position.Y + "," + c.Position.Z + ";");
+    string sig = sb.ToString();
+    if (sig != hSig)
+    {
+        hSig = sig;
+        Save();
+        QueueRouteScan();
+    }
+}
+
+// Queue: each light to its K nearest lights, and each dock to its K nearest lights.
+void QueueRouteScan()
+{
+    hJob.Clear(); hLinks.Clear();
+    int n = hLights.Count;
+    float gs = Me.CubeGrid.GridSize;
+    const int K = 6;
+    var seen = new HashSet<string>();
+    for (int i = 0; i < n; i++)
+    {
+        var near = new List<int>();
+        for (int j = 0; j < n; j++) if (j != i) near.Add(j);
+        Vector3D pi = CellPos(hLights[i].cell, gs);
+        near.Sort((x, y) => (CellPos(hLights[x].cell, gs) - pi).LengthSquared().CompareTo((CellPos(hLights[y].cell, gs) - pi).LengthSquared()));
+        for (int k = 0; k < Math.Min(K, near.Count); k++)
+        {
+            int lo = Math.Min(i, near[k]), hi = Math.Max(i, near[k]);
+            if (seen.Add(lo + "-" + hi)) hJob.Add(new HPair { dock = false, u = lo, v = hi });
+        }
+    }
+    for (int d = 0; d < docks.Count; d++)
+    {
+        Vector3D dp = CellPos(docks[d].Position, gs);
+        var near = new List<int>();
+        for (int j = 0; j < n; j++) near.Add(j);
+        near.Sort((x, y) => (CellPos(hLights[x].cell, gs) - dp).LengthSquared().CompareTo((CellPos(hLights[y].cell, gs) - dp).LengthSquared()));
+        for (int k = 0; k < Math.Min(K, near.Count); k++) hJob.Add(new HPair { dock = true, u = d, v = near[k] });
+    }
+    hJobTotal = hJob.Count;
+    if (hJob.Count == 0) FinishRoutes();
+}
+
+// One pair per tick, so the scan never reaches the instruction limit.
+void RunRouteJob()
+{
+    if (hJob.Count == 0) return;
+    var p = hJob[0];
+    hJob.RemoveAt(0);
+    var g = Me.CubeGrid;
+    float gs = g.GridSize;
+    int n = hLights.Count;
+    if (p.dock)
+    {
+        Vector3D a = CellPos(docks[p.u].Position, gs), b = CellPos(hLights[p.v].cell, gs);
+        if (LineClear(a, b, g, gs))
+            hLinks.Add(new HLink { u = n + p.u, v = p.v, metres = (b - a).Length(), width = -2 });
+    }
+    else
+    {
+        Vector3D a = CellPos(hLights[p.u].cell, gs), b = CellPos(hLights[p.v].cell, gs);
+        if (LineClear(a, b, g, gs))
+            hLinks.Add(new HLink { u = p.u, v = p.v, metres = (b - a).Length(), width = LegWidth(a, b, g, gs) });
+    }
+    if (hJob.Count == 0) FinishRoutes();
+}
+
+// Shortest route from a dock node to a node light. mode 0 = home (inbound: "node", "node in"); 1 = launch ("node", "node out").
+// Routes never pass through a dock. Returns the light indices in order, or null.
+List<int> RouteFrom(int src, int mode, out double metres)
+{
+    metres = 0;
+    int n = hLights.Count, total = n + docks.Count;
+    var dist = new double[total];
+    var prev = new int[total];
+    var done = new bool[total];
+    for (int i = 0; i < total; i++) { dist[i] = double.MaxValue; prev[i] = -1; }
+    dist[src] = 0;
+    for (int it = 0; it < total; it++)
+    {
+        int best = -1;
+        for (int i = 0; i < total; i++)
+            if (!done[i] && dist[i] < double.MaxValue && (best < 0 || dist[i] < dist[best])) best = i;
+        if (best < 0) break;
+        done[best] = true;
+        foreach (var L in hLinks)
+        {
+            int other = -1;
+            if (L.u == best) other = L.v; else if (L.v == best) other = L.u;
+            if (other < 0 || other >= n) continue;               // never route through a dock node
+            double nd = dist[best] + L.metres;
+            if (nd < dist[other]) { dist[other] = nd; prev[other] = best; }
+        }
+    }
+    int tgt = -1;
+    for (int i = 0; i < n; i++)
+    {
+        bool isTarget = hLights[i].kind == "node" || hLights[i].kind == (mode == 0 ? "node in" : "node out");
+        if (isTarget && dist[i] < double.MaxValue && (tgt < 0 || dist[i] < dist[tgt])) tgt = i;
+    }
+    if (tgt < 0) return null;
+    var path = new List<int>();
+    for (int x = tgt; x >= 0 && x < n; x = prev[x]) path.Insert(0, x);
+    metres = dist[tgt];
+    return path;
+}
+
+// Everything Diag shows for the hangar: ceilings, routes, leg widths, missing lights.
+void FinishRoutes()
+{
+    hLines.Clear();
+    int n = hLights.Count;
+    hCeil.Clear();
+    for (int d = 0; d < docks.Count; d++) hCeil.Add(CeilingAbove(docks[d], d));
+
+    int present = hLights.FindAll(h => h.present).Count;
+    hLines.Add("Hangar: " + (hangarOn ? "ON (DHC Hangar=yes)" : "off (set DHC Hangar=yes on this PB)"));
+    hLines.Add("Lights: " + n + " remembered, " + present + " present");
+    foreach (var h in hLights) if (!h.present) hLines.Add("  light at " + h.cell.X + "," + h.cell.Y + "," + h.cell.Z + " (" + h.kind + ") missing - route uses memory");
+    for (int d = 0; d < docks.Count; d++)
+    {
+        string line = dockLabels[d] + ": ";
+        line += hCeil[d] < 0 ? "no ceiling within 60 blocks" + (hangarOn ? " (low-hangar mode)" : "") : "ceiling " + hCeil[d].ToString("0.0") + " m above the pad";
+        hLines.Add(line);
+        double m;
+        var home = RouteFrom(n + d, 0, out m);
+        hLines.Add("   home: " + (home == null ? "no route to a node in" : home.Count + " light(s), " + m.ToString("0.0") + " m to node in/node"));
+        var launch = RouteFrom(n + d, 1, out m);
+        hLines.Add("   launch: " + (launch == null ? "no route to a node out" : launch.Count + " light(s), " + m.ToString("0.0") + " m to node out/node"));
+    }
+    int shown = 0;
+    foreach (var L in hLinks)
+    {
+        if (L.width == -2 || shown >= 12) continue;
+        shown++;
+        hLines.Add("leg " + L.u + "-" + L.v + ": " + L.metres.ToString("0.0") + " m, " + (L.width < 0 ? "no wall within 40 blocks" : "narrowest " + L.width.ToString("0.0") + " m"));
+    }
+    hLines.Add("route scan done");
 }
 
 List<string> RosterLines()
@@ -3408,6 +3745,17 @@ static string MainSection(string cd)
     return i < 0 ? cd : cd.Substring(0, i);
 }
 
+// A homebase with no [Drone Defaults] header gets an empty one with commented examples, so the list is
+// visible in Custom Data. The examples are "# ..." lines: drones skip them (no "DHC " prefix).
+void EnsureDefaultsSection()
+{
+    if (Me.CustomData.ToLower().IndexOf("[drone defaults") >= 0) return;
+    Me.CustomData = Me.CustomData.TrimEnd() + "\n\n[Drone Defaults]\n"
+        + "# Lines here go to every drone that joins. Remove the # to use one:\n"
+        + "# DHC Speed=60\n# DHC LaunchClear=30\n# DHC Leash=5000\n"
+        + "# After editing: PUSH (fills blanks on drones) or PUSH FORCE (overwrites their values)\n";
+}
+
 static string DefaultsSection(string cd)
 {
     if (cd == null) return "";
@@ -3434,7 +3782,7 @@ void ShowStatus()
     if (Runtime.UpdateFrequency == UpdateFrequency.Update1 && ++showCount < 10) { Echo(lastShown); return; }   // keep info text for DHC Diag
     showCount = 0;
     var sb = new StringBuilder();
-    sb.AppendLine("DHC Home v3.35");
+    sb.AppendLine("DHC Home v3.37");
 
     if (!hostOn && !droneOn)
     {
