@@ -21,7 +21,7 @@ Enums whose names show on screen are kept inside `#region mdk preserve`.
 1. Bump the version in the `DHC_Home.cs` header, in the `DHC Home vX.YY` diag line, and in `tools/pb_header.txt`.
 2. Run `tools/build.sh`.
 3. Regenerate the paste build with MDK² and confirm it is under 100,000 characters.
-4. Update `docs/DHC_User_Guide.txt` if behaviour or settings changed (Steam guide parts must stay under 8,000 characters each).
+4. Update both guides if behaviour or settings changed: `docs/DHC_User_Guide.md` and `docs/DHC_User_Guide_Steam.txt` (Steam parts must stay under 8,000 characters each).
 
 ## Testing
 Compile checks do not prove in-game behaviour. Test on a copy of your save.

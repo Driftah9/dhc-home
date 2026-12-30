@@ -5,7 +5,7 @@
 **DHC = Drone Host Controller.** A Space Engineers Programmable Block script for both ends of a drone fleet. Put it on your carrier or base and on every drone. It launches your drones, hands them to the AI to fight, and brings them home and docks them on their own pads, whether home is a station on an asteroid or a carrier flying at speed.
 
 - **Script:** [`scripts/DHC_Home.cs`](scripts/DHC_Home.cs) (current: v3.37, in-game testing pending)
-- **User guide:** [`docs/DHC_User_Guide.txt`](docs/DHC_User_Guide.txt)
+- **User guide:** [`docs/DHC_User_Guide.md`](docs/DHC_User_Guide.md) ([Steam version](docs/DHC_User_Guide_Steam.txt))
 - **Mods required:** none
 
 ## What it does
@@ -47,7 +47,7 @@ Check the PB screens: drones show **PREFLIGHT: READY**, the base shows each dock
 
 ## Example base setup
 
-`DHC NamePattern` sets how drones are named, and the lines under `[Drone Defaults]` are handed to every drone that joins. A fully customised example of every option is in the [user guide](docs/DHC_User_Guide.txt).
+`DHC NamePattern` sets how drones are named, and the lines under `[Drone Defaults]` are handed to every drone that joins. A fully customised example of every option is in the [user guide](docs/DHC_User_Guide.md).
 
 ```
 DHC Homebase=Last_stand
@@ -69,7 +69,7 @@ DHC Combat=true
 
 ## Guide
 
-The [user guide](docs/DHC_User_Guide.txt) covers base and drone setup, all Custom Data settings, commands, status screens, fleet behaviour and troubleshooting.
+The [user guide](docs/DHC_User_Guide.md) covers base and drone setup, all Custom Data settings, commands, status screens, fleet behaviour and troubleshooting.
 
 ## Status
 

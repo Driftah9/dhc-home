@@ -7,7 +7,7 @@ Each part is under Steam's post size limit.
 
 ========================= PART 1 =========================
 [h1]DHC Home - User Guide[/h1]
-[i]Version 3.16[/i]
+[i]Version 3.37[/i]
 
 [h2]1. How it works[/h2]
 DHC Home is [b]one script[/b]. What it does depends on its Custom Data:
