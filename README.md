@@ -5,7 +5,7 @@
 **DHC = Drone Host Controller.** A Space Engineers Programmable Block script for both ends of a drone fleet. Put it on your carrier or base and on every drone. It launches your drones, hands them to the AI to fight, and brings them home and docks them on their own pads, whether home is a station on an asteroid or a carrier flying at speed.
 
 - **Script:** [`scripts/DHC_Home.cs`](scripts/DHC_Home.cs) (current: v3.37, in-game testing pending)
-- **User guide:** [`docs/DHC_User_Guide.md`](docs/DHC_User_Guide.md) ([Steam version](docs/DHC_User_Guide_Steam.txt))
+- **User guide:** [`docs/DHC_User_Guide.md`](docs/DHC_User_Guide.md)
 - **Mods required:** none
 
 ## What it does
